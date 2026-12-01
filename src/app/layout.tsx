@@ -1,13 +1,3 @@
-import UmamiAnalytics from '@/components/analytics/UmamiAnalytics';
-import ChatBubble from '@/components/common/ChatBubble';
-import { FloatingDockDemo } from '@/components/common/FloatingDockDemo';
-import FloatingStickers from '@/components/common/FloatingStickers';
-import Footer from '@/components/common/Footer';
-import MagicPortal from '@/components/common/MagicPortal';
-import Navbar from '@/components/common/Navbar';
-import OnekoCat from '@/components/common/OnekoCat';
-import VisitorCounter from '@/components/common/VisitorCounter';
-import WisdomQuote from '@/components/common/WisdomQuote';
 import { ThemeProvider } from '@/components/common/ThemeProviders';
 import { generateMetadata as getMetadata } from '@/config/Meta';
 import ReactLenis from 'lenis/react';
@@ -60,18 +50,8 @@ export default function RootLayout({
           >
             <ReactLenis root>
               <div className="overflow-x-hidden w-full">
-                <FloatingStickers />
-                <MagicPortal />
                 <div className="max-w-4xl mx-auto">
-                  <Navbar />
                   {children}
-                  <OnekoCat />
-                  <Footer />
-                  <ChatBubble />
-                  <FloatingDockDemo />
-                  <VisitorCounter />
-                  <WisdomQuote />
-                  <UmamiAnalytics />
                 </div>
               </div>
             </ReactLenis>

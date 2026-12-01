@@ -5,7 +5,6 @@ import React from 'react';
 
 import Container from '../common/Container';
 import SectionHeading from '../common/SectionHeading';
-import { Card } from '../ui/card';
 
 export default function Journey() {
   return (
@@ -14,8 +13,8 @@ export default function Journey() {
       <div className="mt-8 flex flex-col gap-4">
         {journeyItems.map((item) => (
           <Link className="group" href={item.href} key={item.name}>
-            <Card className="flex flex-row items-center justify-between gap-4 px-4 py-2 rounded-xl border border-white/10 bg-zinc-950/40 backdrop-blur-md transition-all hover:bg-zinc-950/60 hover:border-white/20">
-              <div className="bg-zinc-900/60 backdrop-blur-sm border border-white/10 flex items-center justify-center rounded-md p-2">
+            <div className="flex flex-row items-center justify-between gap-4 px-4 py-3 rounded-lg border border-border hover:bg-foreground/5 transition-colors">
+              <div className="flex items-center justify-center rounded border border-border p-2">
                 {(() => {
                   const Icon = item.icon as React.ComponentType<{
                     className?: string;
@@ -25,12 +24,10 @@ export default function Journey() {
               </div>
               <div className="flex w-full flex-col">
                 <h3 className="text-base font-semibold">{item.name}</h3>
-                <p className="text-muted-foreground text-sm">
-                  {item.description}
-                </p>
+                <p className="text-foreground/50 text-sm">{item.description}</p>
               </div>
-              <ArrowRight className="hidden size-4 transition-all duration-300 group-hover:block" />
-            </Card>
+              <ArrowRight className="hidden size-4 transition-all duration-300 group-hover:block text-foreground/50" />
+            </div>
           </Link>
         ))}
       </div>

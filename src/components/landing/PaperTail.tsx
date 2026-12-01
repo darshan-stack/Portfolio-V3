@@ -1,12 +1,5 @@
 'use client';
 
-import { Badge } from '@/components/ui/badge';
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-} from '@/components/ui/card';
 import { dailyPapers } from '@/config/PaperTail';
 import { Link } from 'next-view-transitions';
 import Image from 'next/image';
@@ -34,105 +27,48 @@ export default function PaperTail() {
             <Link
               key={paper.id}
               href={`/paper-tail/${paper.id}`}
+              className="block"
             >
-              <Card className="group h-full w-full overflow-hidden rounded-xl border border-white/10 bg-zinc-950/40 backdrop-blur-md p-0 shadow-none transition-all hover:bg-zinc-950/60 hover:border-white/20">
-                <CardHeader className="p-0">
-                  <div className="relative flex items-center justify-between bg-zinc-900/60 backdrop-blur-sm px-6 py-4 border-b border-white/10">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
-                        Log #{paper.logNumber}
-                      </span>
-                      {paper.isRecent && (
-                        <Badge variant="secondary" className="text-xs">
-                          Recent
-                        </Badge>
-                      )}
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-3">
-                    <h3 className="group-hover:text-primary line-clamp-2 text-xl leading-tight font-semibold">
-                      {paper.title}
-                    </h3>
-                    <div className="mt-4 space-y-3">
-                      <p className="text-secondary text-sm">
-                        <span className="font-semibold text-foreground">Significance:</span>{' '}
-                        {paper.significance}
-                      </p>
-                      <p className="text-secondary text-sm">
-                        <span className="font-semibold text-foreground">Challenge:</span>{' '}
-                        {paper.challenge}
-                      </p>
-                    </div>
-                  </div>
-                </CardContent>
-                <CardFooter className="p-6 pt-0">
-                  <div className="flex w-full flex-col space-y-3">
-                    {/* Technology Icons */}
-                    <div className="flex flex-wrap gap-1.5">
-                      {paper.tags.map((tag) => {
-                        const iconMap: { [key: string]: string } = {
-                          'PyTorch': '/skills/pytorch.svg',
-                          'TensorFlow': '/skills/tensorflow.svg',
-                          'Python': '/skills/python.svg',
-                          'Transformers': '/skills/huggingface.svg',
-                          'NLP': '/skills/huggingface.svg',
-                          'LLM': '/skills/huggingface.svg',
-                          'Fine-tuning': '/skills/python.svg',
-                          'Optimization': '/skills/python.svg',
-                          'Computer Vision': '/skills/opencv.svg',
-                          'Real-time': '/skills/pytorch.svg',
-                          'Edge AI': '/skills/pytorch.svg',
-                          'ResNet': '/skills/tensorflow.svg',
-                          'Architecture': '/skills/python.svg',
-                        };
-                        const icon = iconMap[tag];
-                        if (!icon) return null;
-                        return (
-                          <div
-                            key={tag}
-                            className="flex items-center gap-1.5 px-2 py-1 rounded-full bg-zinc-950/60 backdrop-blur-sm border border-white/10"
-                          >
-                            <Image
-                              src={icon}
-                              alt={tag}
-                              width={14}
-                              height={14}
-                              className="flex-shrink-0"
-                            />
-                            <span className="text-[10px] font-mono text-zinc-300">{tag}</span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {paper.tags.map((tag) => (
-                        <Badge key={tag} variant="secondary" className="text-xs">
-                          {tag}
-                        </Badge>
-                      ))}
-                    </div>
-                    <div className="mt-4 flex items-center justify-between gap-2">
-                      <time
-                        className="text-secondary flex items-center gap-2 text-sm"
-                        dateTime={paper.date}
-                      >
-                        <Calender className="size-4" /> {formattedDate}
-                      </time>
-                      <div className="text-secondary flex items-center justify-end gap-2 underline-offset-4 hover:underline">
-                        Read Paper <ArrowRight className="size-4" />
-                      </div>
-                    </div>
-                  </div>
-                </CardFooter>
-              </Card>
+              <div className="group h-full border border-border rounded-lg p-6 hover:bg-foreground/5 transition-colors">
+                <div className="flex items-center justify-between mb-4">
+                  <span className="font-mono text-xs uppercase tracking-widest text-foreground/50">
+                    Log #{paper.logNumber}
+                  </span>
+                  {paper.isRecent && (
+                    <span className="text-xs border border-border px-2 py-0.5 rounded">
+                      Recent
+                    </span>
+                  )}
+                </div>
+                <h3 className="group-hover:text-foreground line-clamp-2 text-xl leading-tight font-semibold mb-4">
+                  {paper.title}
+                </h3>
+                <div className="space-y-2 text-sm text-foreground/70">
+                  <p><span className="font-semibold">Significance:</span> {paper.significance}</p>
+                  <p><span className="font-semibold">Challenge:</span> {paper.challenge}</p>
+                </div>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {paper.tags.map((tag) => (
+                    <span key={tag} className="text-xs border border-border px-2 py-0.5 rounded">
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+                <div className="mt-4 flex items-center justify-between">
+                  <time className="text-foreground/50 flex items-center gap-2 text-sm" dateTime={paper.date}>
+                    <Calender className="size-4" /> {formattedDate}
+                  </time>
+                  <span className="text-foreground/50 flex items-center gap-2 underline-offset-4 hover:underline">
+                    Read Paper <ArrowRight className="size-4" />
+                  </span>
+                </div>
+              </div>
             </Link>
           );
         })}
       </div>
       <div className="mt-8 flex justify-center">
-        <Button variant="outline">
+        <Button variant="outline" asChild>
           <Link href="/paper-tail">Show all papers</Link>
         </Button>
       </div>

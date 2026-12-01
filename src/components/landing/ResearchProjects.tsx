@@ -1,9 +1,11 @@
 'use client';
 
-import { CardSpotlight } from '@/components/ui/card-spotlight';
 import { ExternalLink, Github } from 'lucide-react';
 import Image from 'next/image';
 import React from 'react';
+
+import Container from '../common/Container';
+import SectionHeading from '../common/SectionHeading';
 
 interface ResearchProject {
   title: string;
@@ -47,101 +49,91 @@ const projects: ResearchProject[] = [
 
 export default function ResearchProjects() {
   return (
-    <section className="py-16">
-      <div className="space-y-8">
-        <div>
-          <h2 className="text-3xl font-bold mb-2">Research Projects</h2>
-          <p className="text-muted-foreground text-xs">
-            Novel contributions to machine learning and AI
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-          {projects.map((project, index) => (
-            <CardSpotlight
-              key={index}
-              className="p-4"
-              radius={300}
-              color="#1e40af"
-            >
-              <div className="space-y-3">
-                <div>
-                  <h3 className="font-bold text-base mb-1.5 text-white dark:text-white">{project.title}</h3>
-                  {project.novelty && (
-                    <p className="text-xs font-bold mb-2 text-white dark:text-white">
-                      <span className="text-gray-300 dark:text-gray-400">Novel:</span> {project.novelty}
-                    </p>
-                  )}
-                </div>
-
-                <p className="text-sm leading-relaxed text-white dark:text-white">
-                  {project.description}
-                </p>
-
-                {project.impact && (
-                  <p className="text-sm font-bold text-white dark:text-white">{project.impact}</p>
+    <Container className="mt-20">
+      <SectionHeading subHeading="Novel Work" heading="Research Projects" />
+      <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-4">
+        {projects.map((project, index) => (
+          <div
+            key={index}
+            className="border border-border rounded-lg p-6 hover:bg-foreground/5 transition-colors"
+          >
+            <div className="space-y-3">
+              <div>
+                <h3 className="font-bold text-base mb-1.5">{project.title}</h3>
+                {project.novelty && (
+                  <p className="text-xs font-bold mb-2 text-foreground/70">
+                    <span className="text-foreground/50">Novel:</span> {project.novelty}
+                  </p>
                 )}
+              </div>
 
-                <div className="flex flex-wrap gap-1">
-                  {project.tags.map((tag, idx) => (
-                    <span
+              <p className="text-sm leading-relaxed text-foreground/70">
+                {project.description}
+              </p>
+
+              {project.impact && (
+                <p className="text-sm font-bold">{project.impact}</p>
+              )}
+
+              <div className="flex flex-wrap gap-1">
+                {project.tags.map((tag, idx) => (
+                  <span
+                    key={idx}
+                    className="text-xs font-bold px-2 py-1 rounded border border-border"
+                  >
+                    {tag}
+                  </span>
+                ))}
+              </div>
+
+              {project.technologies && project.technologies.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {project.technologies.map((tech, idx) => (
+                    <div
                       key={idx}
-                      className="text-xs font-bold px-2 py-1 rounded bg-theme-accent text-theme-muted border border-theme"
+                      className="flex items-center gap-1.5 px-2 py-1 rounded-full border border-border"
                     >
-                      {tag}
-                    </span>
+                      <Image
+                        src={tech.icon}
+                        alt={tech.name}
+                        width={14}
+                        height={14}
+                        className="flex-shrink-0"
+                      />
+                      <span className="text-[10px] font-mono text-foreground/60">{tech.name}</span>
+                    </div>
                   ))}
                 </div>
+              )}
 
-                {project.technologies && project.technologies.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5">
-                    {project.technologies.map((tech, idx) => (
-                      <div
-                        key={idx}
-                        className="flex items-center gap-1.5 px-2 py-1 rounded-full bg-theme-accent border border-theme"
-                      >
-                        <Image
-                          src={tech.icon}
-                          alt={tech.name}
-                          width={14}
-                          height={14}
-                          className="flex-shrink-0"
-                        />
-                        <span className="text-[10px] font-mono text-theme-muted">{tech.name}</span>
-                      </div>
-                    ))}
-                  </div>
+              <div className="flex gap-2 pt-1">
+                {project.github && (
+                  <a
+                    href={project.github}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[10px] px-2 py-1 rounded border border-border hover:bg-foreground/5 transition-all flex items-center gap-1"
+                  >
+                    <Github className="w-3 h-3" />
+                    Code
+                  </a>
                 )}
-
-                <div className="flex gap-2 pt-1">
-                  {project.github && (
-                    <a
-                      href={project.github}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-[10px] px-2 py-1 rounded border border-theme bg-theme-subtle hover:bg-gray-200 dark:hover:bg-zinc-800 border-theme-hover transition-all flex items-center gap-1 text-theme-primary"
-                    >
-                      <Github className="w-3 h-3" />
-                      Code
-                    </a>
-                  )}
-                  {project.demo && (
-                    <a
-                      href={project.demo}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-[10px] px-2 py-1 rounded border border-theme bg-theme-subtle hover:bg-gray-200 dark:hover:bg-zinc-800 border-theme-hover transition-all flex items-center gap-1 text-theme-primary"
-                    >
-                      <ExternalLink className="w-3 h-3" />
-                      Demo
-                    </a>
-                  )}
-                </div>
+                {project.demo && (
+                  <a
+                    href={project.demo}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[10px] px-2 py-1 rounded border border-border hover:bg-foreground/5 transition-all flex items-center gap-1"
+                  >
+                    <ExternalLink className="w-3 h-3" />
+                    Demo
+                  </a>
+                )}
               </div>
-            </CardSpotlight>
-          ))}
-        </div>
+            </div>
+          </div>
+        ))}
       </div>
-    </section>
+    </Container>
   );
 }

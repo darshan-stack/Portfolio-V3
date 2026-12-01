@@ -5,7 +5,6 @@ import { Link } from 'next-view-transitions';
 import Container from '../common/Container';
 import SectionHeading from '../common/SectionHeading';
 import { Button } from '../ui/button';
-import { CardSpotlight } from '../ui/card-spotlight';
 import { ExternalLink } from 'lucide-react';
 
 interface MediumBlog {
@@ -38,49 +37,42 @@ export default function Blog() {
       <SectionHeading subHeading="Featured" heading="Blogs" />
 
       {loading ? (
-        <div className="mt-8 text-center text-gray-500">
-          Loading blogs from Medium...
+        <div className="mt-8 text-center text-foreground/50">
+          Loading blogs...
         </div>
       ) : (
         <>
           <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
             {blogs.slice(0, 3).map((blog, index) => (
-              <CardSpotlight key={index} className="bg-black/40 dark:bg-black/60">
+              <div
+                key={index}
+                className="border border-border rounded-lg p-6 hover:bg-foreground/5 transition-colors"
+              >
                 <a
                   href={blog.link}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="block p-6 hover:scale-[1.02] transition-transform duration-300"
+                  className="block"
                 >
-                  {blog.image && (
-                    <div className="mb-4 rounded-lg overflow-hidden">
-                      <img
-                        src={blog.image}
-                        alt={blog.title}
-                        className="w-full h-48 object-cover"
-                      />
-                    </div>
-                  )}
-
                   <div className="flex items-start justify-between gap-2 mb-2">
-                    <h3 className="text-lg font-bold text-white line-clamp-2 flex-1">
+                    <h3 className="text-lg font-bold line-clamp-2 flex-1">
                       {blog.title}
                     </h3>
-                    <ExternalLink className="w-5 h-5 text-blue-400 flex-shrink-0 mt-1" />
+                    <ExternalLink className="w-5 h-5 text-foreground/50 flex-shrink-0 mt-1" />
                   </div>
 
-                  <p className="text-sm text-gray-400 mb-3">{blog.pubDate}</p>
+                  <p className="text-sm text-foreground/50 mb-3">{blog.pubDate}</p>
 
-                  <p className="text-gray-200 dark:text-gray-300 text-sm line-clamp-3 leading-relaxed">
+                  <p className="text-sm text-foreground/70 line-clamp-3 leading-relaxed">
                     {blog.description}
                   </p>
 
-                  <div className="mt-4 text-blue-400 text-sm font-medium flex items-center gap-1">
+                  <div className="mt-4 text-sm font-medium flex items-center gap-1 text-foreground/50 hover:text-foreground transition-colors">
                     Read on Medium
                     <ExternalLink className="w-4 h-4" />
                   </div>
                 </a>
-              </CardSpotlight>
+              </div>
             ))}
           </div>
 

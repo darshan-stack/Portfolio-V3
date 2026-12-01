@@ -13,10 +13,9 @@ export default function Projects() {
   return (
     <Container className="mt-20">
       <SectionHeading subHeading="Featured" heading="Projects" />
-
       <ProjectList className="mt-8" projects={projects.slice(0, 3)} />
       <div className="mt-8 flex justify-center">
-        <Button variant="outline">
+        <Button variant="outline" asChild>
           <Link href="/projects">Show all projects</Link>
         </Button>
       </div>

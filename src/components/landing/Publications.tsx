@@ -4,6 +4,9 @@ import { Globe, Bookmark, FileText } from 'lucide-react';
 import Image from 'next/image';
 import React from 'react';
 
+import Container from '../common/Container';
+import SectionHeading from '../common/SectionHeading';
+
 interface Publication {
   title: string;
   conference: string;
@@ -20,20 +23,18 @@ const publications: Publication[] = [];
 
 export default function Publications() {
   return (
-    <section className="py-16">
-      <div className="space-y-8">
-        <div>
-          <h2 className="text-3xl font-bold mb-2">Academic Publications</h2>
-          <p className="text-muted-foreground text-xs">
-            Peer-reviewed research in machine learning and computer vision
-          </p>
-        </div>
-
-        <div className="space-y-4">
-          {publications.map((pub, index) => (
+    <Container className="mt-20">
+      <SectionHeading subHeading="Papers" heading="Publications" />
+      <div className="mt-8 space-y-4">
+        {publications.length === 0 ? (
+          <div className="text-center py-12 text-foreground/50">
+            <p>No publications yet.</p>
+          </div>
+        ) : (
+          publications.map((pub, index) => (
             <div
               key={index}
-              className="rounded-xl border border-theme bg-theme-card transition-all bg-theme-card-hover border-theme-hover p-5"
+              className="border border-border rounded-lg p-5 hover:bg-foreground/5 transition-colors"
             >
               <div className="space-y-3">
                 <div className="flex items-start justify-between gap-4">
@@ -41,14 +42,9 @@ export default function Publications() {
                     <h3 className="font-semibold text-base leading-tight mb-2">
                       {pub.title}
                     </h3>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-xs text-foreground/50">
                       <span className="font-bold">{pub.conference}</span> • {pub.year} •{' '}
-                      <span
-                        className={`inline-block px-2 py-0.5 rounded text-[10px] font-medium ${pub.status === 'Accepted'
-                          ? 'bg-green-500/10 text-green-600 dark:text-green-400'
-                          : 'bg-yellow-500/10 text-yellow-600 dark:text-yellow-400'
-                          }`}
-                      >
+                      <span className="inline-block px-2 py-0.5 rounded text-[10px] font-medium border border-border">
                         {pub.status}
                       </span>
                     </p>
@@ -59,7 +55,7 @@ export default function Publications() {
                   {pub.tags.map((tag, idx) => (
                     <span
                       key={idx}
-                      className="text-[10px] px-2 py-0.5 rounded bg-theme-accent text-theme-muted border border-theme"
+                      className="text-[10px] px-2 py-0.5 rounded border border-border"
                     >
                       {tag}
                     </span>
@@ -71,7 +67,7 @@ export default function Publications() {
                     {pub.technologies.map((tech, idx) => (
                       <div
                         key={idx}
-                        className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-theme-accent border border-theme"
+                        className="flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-border"
                       >
                         <Image
                           src={tech.icon}
@@ -80,7 +76,7 @@ export default function Publications() {
                           height={16}
                           className="flex-shrink-0"
                         />
-                        <span className="text-[10px] font-mono text-theme-muted">{tech.name}</span>
+                        <span className="text-[10px] font-mono text-foreground/60">{tech.name}</span>
                       </div>
                     ))}
                   </div>
@@ -118,9 +114,9 @@ export default function Publications() {
                 </div>
               </div>
             </div>
-          ))}
-        </div>
+          ))
+        )}
       </div>
-    </section>
+    </Container>
   );
 }

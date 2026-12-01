@@ -4,6 +4,9 @@ import { ChevronDown, ExternalLink } from 'lucide-react';
 import React, { useState } from 'react';
 import Image from 'next/image';
 
+import Container from '../common/Container';
+import SectionHeading from '../common/SectionHeading';
+
 interface Technology {
   name: string;
   iconPath: string;
@@ -20,22 +23,6 @@ interface OSContribution {
   url: string;
 }
 
-// Tech Pill Component for consistent rendering
-const TechPill: React.FC<{ tech: Technology }> = ({ tech }) => {
-  return (
-    <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-theme-accent border border-theme hover:border-gray-400 dark:hover:border-zinc-700 transition-colors">
-      <Image
-        src={tech.iconPath}
-        alt={tech.name}
-        width={20}
-        height={20}
-        className="flex-shrink-0"
-      />
-      <span className="text-sm font-mono whitespace-nowrap">{tech.name}</span>
-    </div>
-  );
-};
-
 const contributions: OSContribution[] = [
   {
     platform: 'Kaggle',
@@ -49,7 +36,7 @@ const contributions: OSContribution[] = [
       { name: 'TensorFlow', iconPath: '/skills/tensorflow.svg' },
       { name: 'scikit-learn', iconPath: '/skills/scikit-learn.svg' },
     ],
-    details: 'Ranked top 1% in multiple ML competitions|Published 15+ notebooks with practical implementations of state-of-the-art models|Contributed to community discussions and shared reproducible research',
+    details: 'Ranked top 1% in multiple ML competitions|Published 15+ notebooks with practical implementations|Contributed to community discussions',
     url: 'https://kaggle.com/satyam',
   },
   {
@@ -64,7 +51,7 @@ const contributions: OSContribution[] = [
       { name: 'TensorFlow', iconPath: '/skills/tensorflow.svg' },
       { name: 'Python', iconPath: '/skills/python.svg' },
     ],
-    details: 'Published 8+ fine-tuned transformer models for NLP tasks|Created datasets for domain-specific applications|Maintained model cards with comprehensive documentation and usage examples',
+    details: 'Published 8+ fine-tuned transformer models|Created datasets for domain-specific applications|Maintained model cards with documentation',
     url: 'https://huggingface.co/satyam',
   },
 ];
@@ -83,102 +70,87 @@ export default function OpenSource() {
   };
 
   return (
-    <section className="py-16 w-full">
-      {/* Content Layer */}
-      <div className="w-[800px] mx-auto space-y-8">
-        {/* Section Header */}
-        <div className="animate-fade-in-up">
-          <h2 className="text-3xl font-serif font-bold text-theme-primary mb-1">
-            Featured Open Source Work
-          </h2>
-        </div>
+    <Container className="mt-20">
+      <SectionHeading subHeading="Community" heading="Open Source" />
+      <div className="mt-8 space-y-8">
+        {contributions.map((contribution, index) => {
+          const isExpanded = expandedItems.has(index);
 
-        {/* Work Items */}
-        <div className="space-y-6">
-          {contributions.map((contribution, index) => {
-            const isExpanded = expandedItems.has(index);
+          return (
+            <div key={index} className="border border-border rounded-lg p-6 hover:bg-foreground/5 transition-colors">
+              <div className="flex items-start justify-between mb-4">
+                <div className="flex items-center gap-3">
+                  <Image
+                    src={contribution.platformIconPath}
+                    alt={contribution.platform}
+                    width={24}
+                    height={24}
+                    className="flex-shrink-0"
+                  />
+                  <a
+                    href={contribution.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-mono text-base font-bold hover:underline decoration-1 underline-offset-2 flex items-center gap-1.5 transition-colors"
+                  >
+                    {contribution.platform}
+                    <ExternalLink size={12} className="opacity-50 hover:opacity-100 transition-opacity" />
+                  </a>
+                </div>
+                <div className="text-right flex flex-col gap-0.5">
+                  <p className="text-xs font-mono text-foreground/50 tracking-tight">
+                    {contribution.yearRange}
+                  </p>
+                  <p className="text-xs font-mono text-foreground/40 tracking-tight">
+                    {contribution.location}
+                  </p>
+                </div>
+              </div>
 
-            return (
-              <div
-                key={index}
-                className={`group p-6 transition-all duration-300 ${index === 0 ? 'animate-fade-in-up-delay-1' : 'animate-fade-in-up-delay-2'
-                  }`}
-              >
-                {/* Header Row - Flexbox alignment */}
-                <div className="flex items-start justify-between mb-4">
-                  {/* Left Side: Icon + Platform + Link */}
-                  <div className="flex items-center gap-3">
+              <p className="text-sm font-mono font-bold mb-4">{contribution.role}</p>
+
+              <div className="flex flex-wrap gap-2 mb-4">
+                {contribution.technologies.map((tech, techIdx) => (
+                  <div key={techIdx} className="flex items-center gap-2 px-3 py-1.5 rounded-full border border-border">
                     <Image
-                      src={contribution.platformIconPath}
-                      alt={contribution.platform}
-                      width={24}
-                      height={24}
+                      src={tech.iconPath}
+                      alt={tech.name}
+                      width={18}
+                      height={18}
                       className="flex-shrink-0"
                     />
-                    <a
-                      href={contribution.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="font-mono text-base font-bold text-theme-primary hover:underline decoration-1 underline-offset-2 flex items-center gap-1.5 transition-colors"
-                    >
-                      {contribution.platform}
-                      <ExternalLink size={12} className="opacity-50 group-hover:opacity-100 transition-opacity" />
-                    </a>
+                    <span className="text-sm font-mono whitespace-nowrap">{tech.name}</span>
                   </div>
-
-                  {/* Right Side: Date Range + Location */}
-                  <div className="text-right flex flex-col gap-0.5">
-                    <p className="text-xs font-mono text-theme-muted tracking-tight">
-                      {contribution.yearRange}
-                    </p>
-                    <p className="text-xs font-mono text-theme-subtle tracking-tight">
-                      {contribution.location}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Role Label */}
-                <p className="text-sm font-mono font-bold text-theme-primary mb-5">
-                  {contribution.role}
-                </p>
-
-                {/* Technology Pills - Refined spacing */}
-                <div className="flex flex-wrap gap-2 mb-5">
-                  {contribution.technologies.map((tech, techIdx) => (
-                    <TechPill key={techIdx} tech={tech} />
-                  ))}
-                </div>
-
-                {/* View Details Toggle */}
-                <button
-                  onClick={() => toggleDetails(index)}
-                  className="flex items-center gap-1.5 text-xs font-mono text-theme-muted hover:text-theme-secondary transition-colors group/btn"
-                >
-                  <ChevronDown
-                    size={13}
-                    className={`transform transition-transform duration-200 ${isExpanded ? 'rotate-180' : 'rotate-0'}`}
-                  />
-                  <span className="group-hover/btn:underline underline-offset-2">View details</span>
-                </button>
-
-                {/* Expandable Details Section */}
-                {isExpanded && contribution.details && (
-                  <div className="mt-5 pt-5 border-t border-theme animate-fade-in-up">
-                    <ul className="space-y-2">
-                      {contribution.details.split('|').map((point, idx) => (
-                        <li key={idx} className="flex gap-2 text-sm font-mono text-theme-muted leading-relaxed">
-                          <span className="text-theme-subtle mt-0.5">•</span>
-                          <span>{point}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
+                ))}
               </div>
-            );
-          })}
-        </div>
+
+              <button
+                onClick={() => toggleDetails(index)}
+                className="flex items-center gap-1.5 text-xs font-mono text-foreground/50 hover:text-foreground transition-colors"
+              >
+                <ChevronDown
+                  size={13}
+                  className={`transform transition-transform duration-200 ${isExpanded ? 'rotate-180' : 'rotate-0'}`}
+                />
+                <span className="hover:underline underline-offset-2">View details</span>
+              </button>
+
+              {isExpanded && contribution.details && (
+                <div className="mt-4 pt-4 border-t border-border animate-fade-in-up">
+                  <ul className="space-y-2">
+                    {contribution.details.split('|').map((point, idx) => (
+                      <li key={idx} className="flex gap-2 text-sm font-mono text-foreground/60 leading-relaxed">
+                        <span className="text-foreground/40 mt-0.5">•</span>
+                        <span>{point}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
-    </section>
+    </Container>
   );
 }

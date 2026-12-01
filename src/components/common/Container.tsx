@@ -10,7 +10,7 @@ export default function Container({
 }) {
   return (
     <div
-      className={`animate-fade-in-blur px-4 ${className}`}
+      className={`px-4 ${className}`}
       {...props}
     >
       {children}

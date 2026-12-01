@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Image from 'next/image';
+import Container from '../common/Container';
 
 type SkillCategory = 'All' | 'AI/ML/DL' | 'Python Libs' | 'Web' | 'Cloud' | 'Tools';
 
@@ -48,58 +49,56 @@ export default function CategorizedSkills() {
 
   return (
     <section className="py-16">
-      <div className="space-y-8">
-        <div>
-          <h2 className="text-3xl font-bold mb-2">Technical Skills</h2>
-          <p className="text-muted-foreground text-xs">
-            Core competencies across ML, development, and infrastructure
-          </p>
-        </div>
+      <Container className="max-w-4xl">
+        <div className="space-y-8">
+          <div>
+            <h2 className="text-3xl font-bold mb-2">Technical Skills</h2>
+            <p className="text-sm text-foreground/50">
+              Core competencies across ML, development, and infrastructure
+            </p>
+          </div>
 
-        {/* Filter Pills */}
-        <div className="flex flex-wrap gap-2">
-          {categories.map((category) => (
-            <button
-              key={category}
-              onClick={() => setActiveCategory(category)}
-              className={`text-xs px-3 py-1.5 rounded-full border transition-all duration-300 ${activeCategory === category
-                  ? 'bg-primary text-primary-foreground border-primary'
-                  : 'bg-theme-subtle border-theme hover:bg-gray-100 dark:hover:bg-zinc-950/30 border-theme-hover'
+          <div className="flex flex-wrap gap-2">
+            {categories.map((category) => (
+              <button
+                key={category}
+                onClick={() => setActiveCategory(category)}
+                className={`text-xs px-3 py-1.5 rounded-full border transition-colors ${
+                  activeCategory === category
+                    ? 'bg-foreground text-background border-foreground'
+                    : 'bg-transparent border-border hover:bg-foreground/5'
                 }`}
-            >
-              {category}
-            </button>
-          ))}
-        </div>
+              >
+                {category}
+              </button>
+            ))}
+          </div>
 
-        {/* Skills Grid */}
-        <div className="flex flex-wrap gap-2">
-          {filteredSkills.map((skill, index) => {
-            return (
+          <div className="flex flex-wrap gap-2">
+            {filteredSkills.map((skill, index) => (
               <div
                 key={index}
-                className="flex items-center gap-2.5 px-4 py-2.5 rounded-lg bg-theme-subtle border border-theme hover:bg-gray-100 dark:hover:bg-zinc-950/30 border-theme-hover transition-all duration-300"
+                className="flex items-center gap-2 px-3 py-2 rounded-lg border border-border hover:bg-foreground/5 transition-colors"
               >
                 <Image
                   src={skill.iconPath}
                   alt={skill.name}
-                  width={28}
-                  height={28}
+                  width={24}
+                  height={24}
                   className="flex-shrink-0"
                 />
                 <span className="text-sm font-medium">{skill.name}</span>
               </div>
-            );
-          })}
-        </div>
+            ))}
+          </div>
 
-        {/* Skill Count */}
-        <p className="text-xs text-muted-foreground">
-          Showing <span className="font-bold">{filteredSkills.length}</span> skill
-          {filteredSkills.length !== 1 ? 's' : ''} in{' '}
-          <span className="font-bold">{activeCategory}</span>
-        </p>
-      </div>
+          <p className="text-xs text-foreground/50">
+            Showing <span className="font-bold">{filteredSkills.length}</span> skill
+            {filteredSkills.length !== 1 ? 's' : ''} in{' '}
+            <span className="font-bold">{activeCategory}</span>
+          </p>
+        </div>
+      </Container>
     </section>
   );
 }

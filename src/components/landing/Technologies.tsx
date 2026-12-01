@@ -25,6 +25,9 @@ import TensorFlow from '@/components/technologies/TensorFlow';
 import TypeScript from '@/components/technologies/TypeScript';
 import Vercel from '@/components/technologies/Vercel';
 
+import Container from '../common/Container';
+import SectionHeading from '../common/SectionHeading';
+
 interface TechBadgeProps {
   name: string;
   icon: React.ReactNode;
@@ -32,9 +35,9 @@ interface TechBadgeProps {
 
 function TechBadge({ name, icon }: TechBadgeProps) {
   return (
-    <div className="inline-flex items-center gap-2 bg-[#161616] border border-white/10 rounded-md px-3 py-2 hover:bg-[#1e1e1e] transition-colors">
+    <div className="inline-flex items-center gap-2 border border-border rounded-md px-3 py-2 hover:bg-foreground/5 transition-colors">
       <div className="h-5 w-5 flex-shrink-0">{icon}</div>
-      <span className="text-white font-mono text-sm font-medium">{name}</span>
+      <span className="text-sm font-mono font-medium">{name}</span>
     </div>
   );
 }
@@ -82,27 +85,22 @@ export default function Technologies() {
   };
 
   return (
-    <section className="py-20 bg-background">
-      <div className="mx-auto max-w-4xl px-4">
-        <h2 className="text-white text-3xl font-bold font-mono mb-12">
-          Technologies & Tools
-        </h2>
-
-        <div className="space-y-10">
-          {Object.entries(technologies).map(([category, tools]) => (
-            <div key={category}>
-              <h3 className="text-white/60 text-sm font-mono font-bold uppercase tracking-wider mb-4">
-                {category}
-              </h3>
-              <div className="flex flex-wrap gap-3">
-                {tools.map((tech) => (
-                  <TechBadge key={tech.name} name={tech.name} icon={tech.icon} />
-                ))}
-              </div>
+    <Container className="mt-20">
+      <SectionHeading subHeading="Stack" heading="Technologies & Tools" />
+      <div className="mt-8 space-y-10">
+        {Object.entries(technologies).map(([category, tools]) => (
+          <div key={category}>
+            <h3 className="text-sm font-mono font-bold uppercase tracking-wider mb-4 text-foreground/50">
+              {category}
+            </h3>
+            <div className="flex flex-wrap gap-3">
+              {tools.map((tech) => (
+                <TechBadge key={tech.name} name={tech.name} icon={tech.icon} />
+              ))}
             </div>
-          ))}
-        </div>
+          </div>
+        ))}
       </div>
-    </section>
+    </Container>
   );
 }

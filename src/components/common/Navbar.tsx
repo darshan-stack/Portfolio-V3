@@ -4,36 +4,33 @@ import Image from 'next/image';
 import React from 'react';
 
 import Container from './Container';
-import { ThemeToggleButton } from './ThemeSwitch';
 
 export default function Navbar() {
   return (
-    <Container className="sticky top-0 z-[10000] rounded-md py-4 backdrop-blur-sm">
-      <div className="flex items-center justify-between px-6">
-        <div className="flex items-baseline gap-4">
-          <Link href="/">
+    <Container className="sticky top-0 z-50 border-b border-border/50 backdrop-blur-sm bg-background/80">
+      <div className="flex items-center justify-between px-6 py-4">
+        <div className="flex items-center gap-4">
+          <Link href="/" className="flex items-center gap-2">
             <Image
-              className="h-12 w-12 rounded-md border border-gray-200 bg-blue-300 transition-all duration-300 ease-in-out hover:scale-90 dark:bg-yellow-300"
+              className="h-8 w-8 rounded border border-border"
               src={navbarConfig.logo.src}
               alt={navbarConfig.logo.alt}
-              width={navbarConfig.logo.width}
-              height={navbarConfig.logo.height}
+              width={32}
+              height={32}
             />
+            <span className="font-bold text-lg font-orbitron">{navbarConfig.name}</span>
           </Link>
-          <div className="flex items-center justify-center gap-4">
+          <nav className="flex items-center gap-6">
             {navbarConfig.navItems.map((item) => (
               <Link
-                className="transition-all duration-300 ease-in-out hover:underline hover:decoration-2 hover:underline-offset-4"
                 key={item.label}
                 href={item.href}
+                className="text-sm font-medium text-foreground/60 hover:text-foreground transition-colors"
               >
                 {item.label}
               </Link>
             ))}
-          </div>
-        </div>
-        <div className="flex items-center gap-4">
-          <ThemeToggleButton variant="circle" start="top-right" blur />
+          </nav>
         </div>
       </div>
     </Container>
