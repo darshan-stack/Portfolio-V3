@@ -1,38 +1,41 @@
+'use client';
+
 import { navbarConfig } from '@/config/Navbar';
 import { Link } from 'next-view-transitions';
 import Image from 'next/image';
 import React from 'react';
 
-import Container from './Container';
-
 export default function Navbar() {
   return (
-    <Container className="sticky top-0 z-50 border-b border-border/50 backdrop-blur-sm bg-background/80">
-      <div className="flex items-center justify-between px-6 py-4">
-        <div className="flex items-center gap-4">
-          <Link href="/" className="flex items-center gap-2">
-            <Image
-              className="h-8 w-8 rounded border border-border"
-              src={navbarConfig.logo.src}
-              alt={navbarConfig.logo.alt}
-              width={32}
-              height={32}
-            />
-            <span className="font-bold text-lg font-orbitron">{navbarConfig.name}</span>
+    <header className="site-header">
+      <div className="site-header-inner">
+        <Link
+          href="/"
+          className="site-brand"
+          aria-label="Darshan Mistari, home"
+        >
+          <Image
+            className="site-brand-mark"
+            src={navbarConfig.logo.src}
+            alt={navbarConfig.logo.alt}
+            width={36}
+            height={36}
+            priority
+          />
+          <span className="site-brand-name">Darshan Mistari</span>
+        </Link>
+
+        <nav className="site-nav" aria-label="Main navigation">
+          {navbarConfig.navItems.map((item) => (
+            <Link key={item.label} href={item.href} className="site-nav-link">
+              {item.label}
+            </Link>
+          ))}
+          <Link href="/contact" className="site-nav-link">
+            Contact
           </Link>
-          <nav className="flex items-center gap-6">
-            {navbarConfig.navItems.map((item) => (
-              <Link
-                key={item.label}
-                href={item.href}
-                className="text-sm font-medium text-foreground/60 hover:text-foreground transition-colors"
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-        </div>
+        </nav>
       </div>
-    </Container>
+    </header>
   );
 }

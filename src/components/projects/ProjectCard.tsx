@@ -33,10 +33,10 @@ export function ProjectCard({ project }: ProjectCardProps) {
   return (
     <Card
       data-perch
-      className="group h-full w-full overflow-hidden rounded-xl border border-zinc-800/50 bg-zinc-900/40 backdrop-blur-md p-0 shadow-none transition-all hover:bg-zinc-900/60"
+      className="project-card group h-full w-full overflow-hidden rounded-sm border border-border bg-background p-0 shadow-none transition-colors hover:bg-foreground/[0.02]"
     >
       <CardHeader className="p-0">
-        <div className="group relative aspect-video overflow-hidden">
+        <div className="project-card-image group relative aspect-video overflow-hidden border-b border-border">
           <Image
             className="h-full w-full object-cover"
             src={project.image}
@@ -47,8 +47,8 @@ export function ProjectCard({ project }: ProjectCardProps) {
           {project.video && (
             <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
               <DialogTrigger asChild>
-                <div className="absolute inset-0 flex cursor-pointer items-center justify-center bg-black/20 opacity-0 transition-opacity duration-300 group-hover:opacity-100 hover:backdrop-blur-xs">
-                  <button className="flex size-16 items-center justify-center rounded-full bg-white/20 backdrop-blur-sm transition-colors duration-200 group-hover:cursor-pointer hover:bg-white/30">
+                <div className="absolute inset-0 flex cursor-pointer items-center justify-center bg-black/25 opacity-0 transition-opacity duration-300 group-hover:opacity-100 hover:backdrop-blur-xs">
+                  <button className="flex size-14 items-center justify-center rounded-full border border-white/70 bg-black/50 text-white transition-colors hover:bg-black/80">
                     <PlayCircle />
                   </button>
                 </div>
@@ -56,7 +56,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
               <DialogContent className="w-full max-w-4xl border-0 p-0">
                 <div className="aspect-video w-full">
                   <video
-                    className="h-full w-full rounded-lg object-cover"
+                    className="h-full w-full rounded-sm object-cover"
                     src={project.video}
                     autoPlay
                     loop
@@ -72,10 +72,9 @@ export function ProjectCard({ project }: ProjectCardProps) {
 
       <CardContent className="px-6">
         <div className="space-y-4">
-          {/* Project Header - Title and Icons */}
           <div className="flex items-center justify-between gap-4">
             <Link href={project.projectDetailsPageSlug}>
-              <h3 className="group-hover:text-primary text-xl leading-tight font-semibold hover:cursor-pointer">
+              <h3 className="group-hover:text-foreground text-xl leading-tight font-semibold hover:cursor-pointer hover:underline hover:underline-offset-4">
                 {project.title}
               </h3>
             </Link>
@@ -83,9 +82,11 @@ export function ProjectCard({ project }: ProjectCardProps) {
               <Tooltip>
                 <TooltipTrigger>
                   <Link
-                    className="text-secondary hover:text-primary flex size-6 items-center justify-center transition-colors"
+                    className="text-foreground/60 hover:text-foreground flex size-6 items-center justify-center transition-colors"
                     href={project.link}
                     target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="View project website"
                   >
                     <Website />
                   </Link>
@@ -94,38 +95,40 @@ export function ProjectCard({ project }: ProjectCardProps) {
                   <p>View Website</p>
                 </TooltipContent>
               </Tooltip>
-              <Tooltip>
-                <TooltipTrigger>
-                  {project.github && (
+              {project.github && (
+                <Tooltip>
+                  <TooltipTrigger>
                     <Link
-                      className="text-secondary hover:text-primary flex size-6 items-center justify-center transition-colors"
+                      className="text-foreground/60 hover:text-foreground flex size-6 items-center justify-center transition-colors"
                       href={project.github}
                       target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="View project on GitHub"
                     >
                       <Github />
                     </Link>
-                  )}
-                </TooltipTrigger>
-                <TooltipContent>
-                  <p>View GitHub</p>
-                </TooltipContent>
-              </Tooltip>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>View GitHub</p>
+                  </TooltipContent>
+                </Tooltip>
+              )}
             </div>
           </div>
 
-          {/* Description */}
-          <p className="text-secondary line-clamp-3">{project.description}</p>
+          <p className="text-foreground/65 line-clamp-3">
+            {project.description}
+          </p>
 
-          {/* Technologies */}
           <div>
-            <h4 className="text-secondary mb-2 text-sm font-medium">
+            <h4 className="text-foreground/55 mb-2 text-xs font-medium uppercase tracking-[0.12em]">
               Technologies
             </h4>
-            <div className="flex flex-wrap gap-2">
+            <div className="project-technologies flex flex-wrap gap-2">
               {project.technologies.map((technology, index) => (
                 <Tooltip key={index}>
                   <TooltipTrigger>
-                    <div className="size-6 transition-all duration-300 hover:scale-120 hover:cursor-pointer">
+                    <div className="size-6 transition-transform duration-200 hover:scale-110 hover:cursor-pointer">
                       {technology.icon}
                     </div>
                   </TooltipTrigger>
@@ -141,28 +144,13 @@ export function ProjectCard({ project }: ProjectCardProps) {
 
       {project.details && (
         <CardFooter className="flex justify-between p-6 pt-0">
-          <div
-            className={`flex items-center gap-1 rounded-md px-2 py-1 text-xs backdrop-blur-sm ${
-              project.isWorking
-                ? 'border-green-300 bg-green-500/20'
-                : 'border-red-300 bg-red-500/20'
-            }`}
-          >
-            {project.isWorking ? (
-              <>
-                <div className="size-2 animate-pulse rounded-full bg-green-500" />
-                All Systems Operational
-              </>
-            ) : (
-              <>
-                <div className="size-2 animate-pulse rounded-full bg-red-500" />
-                Building
-              </>
-            )}
+          <div className="flex items-center gap-2 rounded-sm border border-border px-2 py-1 text-xs text-foreground/65">
+            <span className="size-1.5 rounded-full bg-foreground/60" />
+            {project.isWorking ? 'Operational' : 'In progress'}
           </div>
           <Link
             href={project.projectDetailsPageSlug}
-            className="text-secondary hover:text-primary flex items-center gap-2 text-sm underline-offset-4 transition-colors hover:underline"
+            className="text-foreground/65 hover:text-foreground flex items-center gap-2 text-sm underline-offset-4 transition-colors hover:underline"
           >
             View Details <ArrowRight className="size-4" />
           </Link>

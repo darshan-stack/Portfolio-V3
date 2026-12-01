@@ -10,9 +10,9 @@ export default function SectionHeading({
   heading,
 }: SectionHeadingProps) {
   return (
-    <div>
-      <p className="text-secondary text-sm">{subHeading}</p>
-      <h2 className="text-2xl font-bold">{heading}</h2>
+    <div className="section-heading">
+      <p className="section-heading-label">{subHeading}</p>
+      <h2 className="section-heading-title">{heading}</h2>
     </div>
   );
 }
