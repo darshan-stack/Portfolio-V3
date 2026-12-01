@@ -2,7 +2,7 @@
 
 ## Goal and implementation approach
 
-Redesign the existing portfolio as a clean, minimalist black-and-white website while preserving the project's current fonts and all existing route/content data. Keep the current Next.js 15 App Router, Tailwind CSS 4, React components, and installed dependencies; do not add packages or replace the font setup. Make the shared layout responsible for site-wide width, navigation, and footer. Recompose the homepage around a clearer personal introduction followed by the most useful work and profile sections; remove empty/redundant homepage blocks without deleting their existing route pages or source components. Restyle shared navigation, section headings, and project presentation for a consistent monochrome visual system.
+Redesign the existing portfolio as a clean, minimalist black-and-white website while preserving the project's current fonts and existing routes. Keep the current Next.js 15 App Router, Tailwind CSS 4, React components, and installed dependencies; do not add packages or replace the font setup. Make the shared layout responsible for site-wide width, navigation, and footer. Recompose the homepage around a clearer personal introduction followed by the most useful work and profile sections; remove empty/redundant homepage blocks without deleting their existing route pages or source components. Restyle shared navigation, section headings, and project presentation for a consistent monochrome visual system. Use the supplied CV PDF as the local document served by the existing resume route.
 
 ## Project structure and responsibilities
 
@@ -12,7 +12,8 @@ Redesign the existing portfolio as a clean, minimalist black-and-white website w
 - `src/components/common/Navbar.tsx`, `HeaderThemeToggle.tsx`, `Footer.tsx`, `SectionHeading.tsx`, `Container.tsx`: shared site chrome, an accessible theme toggle using the existing `next-themes` provider, and spacing primitives.
 - `src/components/landing/*`: existing portfolio content modules, reused without rewriting their data.
 - `src/components/projects/*`: existing featured project cards and list behavior; update card presentation as needed to fit the new palette.
-- `src/config/*`: current copy, links, and portfolio data; preserve as-is unless a UI integration requires an existing config field to be used correctly.
+- `src/config/*`: current copy, links, and portfolio data; the resume configuration points to the local supplied PDF.
+- `public/DarshanMistari-edgeaicv.pdf`: the user-supplied CV, served by the existing Resume page.
 
 ## Design
 
@@ -31,4 +32,4 @@ Redesign the existing portfolio as a clean, minimalist black-and-white website w
 
 ## Page structure
 
-Use the existing configured routes as the source of navigation. The homepage will foreground the hero, then feature experience, selected projects, about/skills, open source/community work, GitHub activity, and writing/contact content in a cleaner sequence. Empty or duplicative landing-page modules can be omitted from the homepage while their files and dedicated routes remain untouched. Shared header/footer are applied at the root layout so secondary pages receive the same clean frame.
+Use the existing configured routes as the source of navigation. The homepage will foreground the hero, then feature experience, selected projects, about/skills, open source/community work, GitHub activity, and writing/contact content in a cleaner sequence. Empty or duplicative landing-page modules can be omitted from the homepage while their files and dedicated routes remain untouched. Shared header/footer are applied at the root layout so secondary pages receive the same clean frame. The existing Resume page embeds the user-supplied local PDF through `src/config/Resume.ts`.
