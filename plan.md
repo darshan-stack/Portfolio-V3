@@ -13,6 +13,7 @@ Redesign the existing portfolio as a clean, minimalist black-and-white website w
 - `src/components/landing/*`: existing portfolio content modules, reused without rewriting their data.
 - `src/components/projects/*`: existing featured project cards and list behavior; update card presentation as needed to fit the new palette.
 - `src/config/*`: current copy, links, and portfolio data; the resume configuration points to the local supplied PDF.
+- `src/data/projects/*.mdx`: case-study content and frontmatter loaded by the existing `/projects/[slug]` detail route.
 - `public/DarshanMistari-edgeaicv.pdf`: the user-supplied CV, served by the existing Resume page.
 
 ## Design
