@@ -2,17 +2,14 @@ import React from 'react';
 
 export default function Container({
   children,
-  className,
+  className = '',
   ...props
 }: {
   children: React.ReactNode;
   className?: string;
 }) {
   return (
-    <div
-      className={`px-4 ${className}`}
-      {...props}
-    >
+    <div className={className} {...props}>
       {children}
     </div>
   );

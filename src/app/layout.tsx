@@ -1,8 +1,10 @@
+import Footer from '@/components/common/Footer';
+import Navbar from '@/components/common/Navbar';
 import { ThemeProvider } from '@/components/common/ThemeProviders';
 import { generateMetadata as getMetadata } from '@/config/Meta';
 import ReactLenis from 'lenis/react';
 import { ViewTransitions } from 'next-view-transitions';
-import { Geist_Mono, Newsreader } from 'next/font/google';
+import { Geist_Mono, Newsreader, Orbitron } from 'next/font/google';
 
 import './globals.css';
 
@@ -19,6 +21,12 @@ const newsreader = Newsreader({
   variable: '--font-newsreader',
 });
 
+const orbitron = Orbitron({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700', '800', '900'],
+  variable: '--font-orbitron',
+});
+
 export const metadata = getMetadata('/');
 
 export default function RootLayout({
@@ -29,18 +37,20 @@ export default function RootLayout({
   return (
     <ViewTransitions>
       <html lang="en" suppressHydrationWarning className="overflow-x-hidden">
-        <body className={`${geistMono.variable} ${newsreader.variable} font-mono antialiased text-sm overflow-x-hidden w-full`}>
+        <body
+          className={`${geistMono.variable} ${newsreader.variable} ${orbitron.variable} font-mono antialiased text-sm overflow-x-hidden w-full`}
+        >
           <ThemeProvider
             attribute="class"
-            defaultTheme="system"
+            defaultTheme="light"
             enableSystem
             disableTransitionOnChange
           >
             <ReactLenis root>
-              <div className="overflow-x-hidden w-full">
-                <div className="max-w-4xl mx-auto">
-                  {children}
-                </div>
+              <div className="site-shell">
+                <Navbar />
+                <main className="site-main">{children}</main>
+                <Footer />
               </div>
             </ReactLenis>
           </ThemeProvider>

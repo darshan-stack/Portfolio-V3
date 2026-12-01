@@ -1,34 +1,27 @@
 import { footerConfig } from '@/config/Footer';
 import React from 'react';
 
-import Container from './Container';
-
 export default function Footer() {
   return (
-    <footer className="border-t border-border mt-24">
-      <Container className="py-12">
-        <div className="flex flex-col items-center gap-4 text-center">
-          <div className="flex gap-6">
-            {footerConfig.links.map((link) => (
-              <a
-                key={link.name}
-                href={link.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-sm text-foreground/60 hover:text-foreground transition-colors"
-              >
-                {link.name}
-              </a>
-            ))}
-          </div>
-          <p className="text-xs text-foreground/40 uppercase tracking-widest">
-            {footerConfig.copyright}
-          </p>
-          <p className="text-xs text-foreground/40">
-            {footerConfig.text}
-          </p>
+    <footer className="site-footer">
+      <div className="site-footer-inner">
+        <nav className="site-footer-links" aria-label="Social links">
+          {footerConfig.links.map((link) => (
+            <a
+              key={link.name}
+              href={link.href}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {link.name}
+            </a>
+          ))}
+        </nav>
+        <div className="site-footer-meta">
+          <p className="site-footer-copy">{footerConfig.copyright}</p>
+          <p className="site-footer-note">{footerConfig.text}</p>
         </div>
-      </Container>
+      </div>
     </footer>
   );
 }
