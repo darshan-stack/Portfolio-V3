@@ -1,0 +1,31 @@
+---
+title: 'vLLM - High-Performance LLM Inference'
+description: 'A focused case study of vLLM serving design, with published upstream benchmark results clearly attributed.'
+image: '/projects/vllm.png'
+technologies: ['Python', 'PyTorch', 'CUDA', 'Docker', 'vLLM']
+github: 'https://github.com/darshan-stack/vllm'
+live: ''
+status: 'in-progress'
+featured: true
+challenges:
+  - Managing KV-cache memory as generated sequences grow
+  - Balancing concurrent-request throughput with response latency
+learnings:
+  - PagedAttention organizes KV-cache blocks for flexible memory allocation
+  - Continuous batching admits new work as requests finish
+isPublished: true
+---
+
+## Problem
+
+LLM serving must hold each request's growing key/value (KV) cache in GPU memory. Variable prompt and generation lengths make that memory difficult to use efficiently, while incoming requests need to share compute without waiting for a whole batch to finish.
+
+## Approach
+
+This case study examines vLLM's serving design, especially PagedAttention's block-based KV-cache management and continuous batching. The linked repository is a fork of the upstream vLLM project; this page does not claim that the upstream algorithms or published results were implemented by this fork.
+
+## Published benchmark context
+
+In its June 2023 benchmark report, the vLLM team compared LLaMA-7B on an NVIDIA A10G and LLaMA-13B on an NVIDIA A100 40 GB, using input and output lengths sampled from ShareGPT. For one output per request, the report gives **14–24× the throughput of Hugging Face Transformers** and **2.2–2.5× the throughput of TGI**. With three parallel outputs, it reports **8.5–15× versus Hugging Face Transformers** and **3.3–3.5× versus TGI**. These are upstream figures, not measurements from this portfolio fork. [Read the benchmark report](https://vllm.ai/blog/2023-06-20-vllm).
+
+A reproducible benchmark of this fork should also state the model and version, GPU, input/output token lengths, dataset, request rate, and concurrency. Report output-token throughput alongside time to first token (TTFT) and time per output token (TPOT) percentiles; the [official `vllm bench serve` documentation](https://docs.vllm.ai/en/stable/cli/bench/serve/) exposes controls for these workload and latency measurements.

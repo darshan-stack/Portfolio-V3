@@ -78,36 +78,34 @@ export function ProjectContent({ frontmatter, content }: ProjectContentProps) {
           <p className="text-muted-foreground text-xl">{description}</p>
 
           {/* Project Meta Information */}
-          <div className="bg-muted/20 grid gap-4 rounded-lg border p-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div>
-              <h5 className="text-muted-foreground text-sm font-semibold">
-                Timeline
-              </h5>
-              <p className="text-sm">{timeline}</p>
+          {(timeline || role || team) && (
+            <div className="bg-muted/20 grid gap-4 rounded-lg border p-4 sm:grid-cols-2 lg:grid-cols-3">
+              {timeline && (
+                <div>
+                  <h5 className="text-muted-foreground text-sm font-semibold">
+                    Timeline
+                  </h5>
+                  <p className="text-sm">{timeline}</p>
+                </div>
+              )}
+              {role && (
+                <div>
+                  <h5 className="text-muted-foreground text-sm font-semibold">
+                    Role
+                  </h5>
+                  <p className="text-sm">{role}</p>
+                </div>
+              )}
+              {team && (
+                <div>
+                  <h5 className="text-muted-foreground text-sm font-semibold">
+                    Team
+                  </h5>
+                  <p className="text-sm">{team}</p>
+                </div>
+              )}
             </div>
-            <div>
-              <h5 className="text-muted-foreground text-sm font-semibold">
-                Role
-              </h5>
-              <p className="text-sm">{role}</p>
-            </div>
-            {team && (
-              <div>
-                <h5 className="text-muted-foreground text-sm font-semibold">
-                  Team
-                </h5>
-                <p className="text-sm">{team}</p>
-              </div>
-            )}
-            <div>
-              <h5 className="text-muted-foreground text-sm font-semibold">
-                Status
-              </h5>
-              <Badge variant={statusVariant} className="text-xs">
-                {status.charAt(0).toUpperCase() + status.slice(1)}
-              </Badge>
-            </div>
-          </div>
+          )}
 
           {/* Action Buttons */}
           <div className="flex flex-wrap gap-3">

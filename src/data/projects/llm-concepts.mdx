@@ -1,0 +1,29 @@
+---
+title: 'LLM Concepts - Concurrent Request Handling'
+description: 'A Jupyter notebook demonstrating concurrent request handling in a simulated LLM gateway.'
+image: '/projects/llm-concepts.png'
+technologies: ['Python', 'Jupyter', 'ThreadPoolExecutor']
+github: 'https://github.com/darshan-stack/LLM-Concepts'
+live: ''
+status: 'in-progress'
+featured: true
+challenges:
+  - Showing how sequential request handling makes independent operations wait
+  - Distinguishing simulated concurrency timings from live service performance
+learnings:
+  - Thread pools can overlap I/O-bound work
+  - Benchmark conclusions depend on whether delays are simulated or measured from a real service
+isPublished: true
+---
+
+## Problem
+
+An LLM gateway may need to perform a slow model API call alongside faster cache and database operations. Running independent I/O-bound tasks sequentially makes later requests wait unnecessarily.
+
+## Approach
+
+The repository contains a Python notebook that models three gateway operations: a 3-second LLM call, a 0.5-second cache hit, and a 1-second budget check. It compares sequential execution with a three-worker `ThreadPoolExecutor` run.
+
+## Outcome
+
+In the notebook's sleep-based example, the sequential run takes about **4.5 seconds**, while the concurrent demonstration takes about **3.0 seconds**—a **1.5× elapsed-time improvement** for those three simulated operations. The delays use `time.sleep`; this is an educational I/O-overlap demonstration, not a live LLM, API-throughput, or production benchmark. [Open the notebook](https://github.com/darshan-stack/LLM-Concepts/blob/main/Multithreading_concept.ipynb).
