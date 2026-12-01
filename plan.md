@@ -9,7 +9,7 @@ Redesign the existing portfolio as a clean, minimalist black-and-white website w
 - `src/app/layout.tsx`: font loading, theme provider, common page frame, shared navigation and footer.
 - `src/app/page.tsx`: landing-page section order and spacing.
 - `src/app/globals.css`: monochrome palette, typography tokens, accessible focus treatment, restrained motion and reusable surface styles.
-- `src/components/common/Navbar.tsx`, `Footer.tsx`, `SectionHeading.tsx`, `Container.tsx`: shared site chrome and spacing primitives.
+- `src/components/common/Navbar.tsx`, `HeaderThemeToggle.tsx`, `Footer.tsx`, `SectionHeading.tsx`, `Container.tsx`: shared site chrome, an accessible theme toggle using the existing `next-themes` provider, and spacing primitives.
 - `src/components/landing/*`: existing portfolio content modules, reused without rewriting their data.
 - `src/components/projects/*`: existing featured project cards and list behavior; update card presentation as needed to fit the new palette.
 - `src/config/*`: current copy, links, and portfolio data; preserve as-is unless a UI integration requires an existing config field to be used correctly.
@@ -21,7 +21,7 @@ Redesign the existing portfolio as a clean, minimalist black-and-white website w
 - **Color Philosophy:** White canvas and near-black text establish a calm, legible reading surface. Grays are reserved for metadata, dividers, and secondary copy; black is used selectively for emphasis and controls.
 - **Layout Paradigm:** A wide, left-aligned editorial page with a compact sticky header, a clear introduction, and vertically ordered content sections separated by whitespace and fine rules; avoid a crowded card dashboard.
 - **Signature Elements:** Small uppercase section labels with tracking; one-pixel horizontal dividers; understated monochrome link arrows/hover underlines.
-- **Interaction Philosophy:** Navigation remains direct and keyboard accessible; hover/focus states use contrast, underlines, and subtle movement only.
+- **Interaction Philosophy:** Navigation remains direct and keyboard accessible; the shared header exposes a light/dark toggle; hover/focus states use contrast, underlines, and subtle movement only.
 - **Animation:** Preserve existing content interactions, but avoid adding motion. Existing global smooth scrolling remains; new/adjusted transitions should be short and subtle, with reduced-motion respected.
 - **Typography System:** Preserve the project's current font assignments: Geist Mono for body/UI, Newsreader for editorial headings, and Orbitron for existing branded accents. Do not introduce or substitute fonts.
 - **Brand Essence:** A practical portfolio for an ML and robotics developer, focused on work and technical interests; thoughtful, precise, direct.

@@ -5,6 +5,8 @@ import { Link } from 'next-view-transitions';
 import Image from 'next/image';
 import React from 'react';
 
+import HeaderThemeToggle from './HeaderThemeToggle';
+
 export default function Navbar() {
   return (
     <header className="site-header">
@@ -25,16 +27,19 @@ export default function Navbar() {
           <span className="site-brand-name">Darshan Mistari</span>
         </Link>
 
-        <nav className="site-nav" aria-label="Main navigation">
-          {navbarConfig.navItems.map((item) => (
-            <Link key={item.label} href={item.href} className="site-nav-link">
-              {item.label}
+        <div className="site-header-actions">
+          <nav className="site-nav" aria-label="Main navigation">
+            {navbarConfig.navItems.map((item) => (
+              <Link key={item.label} href={item.href} className="site-nav-link">
+                {item.label}
+              </Link>
+            ))}
+            <Link href="/contact" className="site-nav-link">
+              Contact
             </Link>
-          ))}
-          <Link href="/contact" className="site-nav-link">
-            Contact
-          </Link>
-        </nav>
+          </nav>
+          <HeaderThemeToggle />
+        </div>
       </div>
     </header>
   );
