@@ -2,6 +2,8 @@
 @import 'tw-animate-css';
 @plugin "@tailwindcss/typography";
 
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&display=swap');
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
@@ -10,8 +12,6 @@
   --font-sans: var(--font-geist-mono);
   --font-mono: var(--font-geist-mono);
   --font-serif: var(--font-newsreader);
-  --font-caveat: var(--font-caveat);
-  --font-orbitron: var(--font-orbitron);
   --color-border: var(--border);
   --color-ring: var(--ring);
   --radius-sm: calc(var(--radius) - 4px);
@@ -50,6 +50,10 @@
   h1, h2, h3, h4, h5, h6 {
     font-family: 'Newsreader', serif;
     font-weight: 400;
+  }
+
+  .font-orbitron {
+    font-family: 'Orbitron', sans-serif;
   }
 
   html {
