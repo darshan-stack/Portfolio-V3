@@ -29,7 +29,8 @@ export async function POST(request: NextRequest) {
   if (adminSession) headers['x-admin-session'] = adminSession;
 
   try {
-    const upstream = await fetch(\`${url.replace(/\/$/, '')}/functions/v1/chess\`, {
+    const endpoint = url.replace(/\/$/, '') + '/functions/v1/chess';
+    const upstream = await fetch(endpoint, {
       method: 'POST', headers, body: JSON.stringify(body), cache: 'no-store',
     });
     const result = await upstream.json().catch(() => ({ error: 'Chess service returned an invalid response.' }));
