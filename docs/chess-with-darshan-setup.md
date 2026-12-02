@@ -1,40 +1,72 @@
-# Chess with Darshan — setup
+# Chess with Darshan — infrastructure and operations
 
-This feature is asynchronous: every visitor gets a separate saved game, visitors are Black,
-Darshan is always White, and neither player needs to be online at the same time.
+The feature provides asynchronous games: each visitor browser has a separate persisted game.
+Darshan is always White, visitors are always Black. New games start after Darshan's automatic
+1.e4 opening so a visitor can make the first move immediately.
 
-## Infrastructure required before enabling the feature
+## Current connected infrastructure
 
-1. Create a Supabase project and run `supabase/chess-schema.sql` in its SQL Editor.
-2. Install the runtime packages from the repository root:
-   `bun add chess.js web-push`
-   Commit the resulting `package.json` and `bun.lock` changes together.
-3. Generate VAPID keys with:
-   `bunx web-push generate-vapid-keys`
-4. Add these Vercel environment variables (Production, Preview and Development):
-   - `SUPABASE_URL` — Supabase project URL
-   - `SUPABASE_SERVICE_ROLE_KEY` — service-role key (server only; never NEXT_PUBLIC)
-   - `CHESS_ADMIN_PASSWORD` — long random admin password
-   - `CHESS_SESSION_SECRET` — independent random secret, at least 32 bytes
-   - `NEXT_PUBLIC_VAPID_PUBLIC_KEY` — VAPID public key
-   - `VAPID_PRIVATE_KEY` — VAPID private key (server only)
-   - `VAPID_SUBJECT` — mailto contact, e.g. mailto:you@example.com
+- Supabase project ref: `acoahdpbfsojeiuedyxi`
+- Region: `ap-southeast-1`
+- Edge Function: `chess` (deployed, JWT verification disabled; guarded by a private server-to-server secret)
+- Vercel project: `portfolio-v3`
+- Vercel API proxy: `/api/chess`
+- Public visitor page: `/chess`
+- Private owner dashboard: `/chess/admin`
 
-## Push notification behavior
+## Required Vercel environment variables
 
-The owner must open /chess/admin on the device/browser where notifications are wanted,
-allow notifications, and subscribe. Visitors can optionally allow notifications on their
-own device to receive a push when Darshan replies. Push requires HTTPS and a supported
-browser; iOS requires the site to be added to the Home Screen before web push is available.
+Set for Production, Preview and Development:
 
-## Security requirements
+- `SUPABASE_URL` — Supabase project URL
+- `SUPABASE_PUBLISHABLE_KEY` — Supabase publishable key
+- `CHESS_INTERNAL_SECRET` — private random server-to-server key; never add a `NEXT_PUBLIC_` prefix
+- `NEXT_PUBLIC_VAPID_PUBLIC_KEY` — public Web Push VAPID key
 
-- Do not expose the Supabase service-role key, VAPID private key, admin password or session
-  secret to the browser.
-- Do not add public Supabase policies for either table.
-- Admin APIs must verify a signed, HttpOnly, Secure, SameSite cookie.
-- Visitor APIs must identify games using a high-entropy anonymous token; store only its hash.
-- Validate all chess moves on the server with chess.js before updating FEN/PGN.
-- Use a conditional update/version check to prevent two simultaneous requests overwriting
-  the same move.
-- Rate-limit game creation and move APIs before public launch.
+The Supabase Edge Function reads the built-in `SUPABASE_URL` and
+`SUPABASE_SERVICE_ROLE_KEY` runtime secrets provided by Supabase. The service-role key is
+not stored in Vercel or exposed to the browser.
+
+The private VAPID key, admin password hash, and SHA-256 hash of the internal secret are
+stored in `public.chess_runtime_config`. RLS is enabled and table access is revoked from
+`anon` and `authenticated`; only the Edge Function's service role can read them.
+
+## Web Push
+
+1. Open `/chess/admin` in the browser/device where you want to receive alerts.
+2. Sign in with the owner password.
+3. Click **Enable push alerts** and allow browser notifications.
+4. Visitors can optionally click **Notify me on my turn** from their own game.
+
+Push notifications require HTTPS, a compatible browser, and permission. On iPhone/iPad,
+add the site to the Home Screen before enabling Web Push. A browser subscription belongs to
+that device/browser profile; repeat the opt-in on each device where you want alerts.
+
+## Admin access
+
+The admin password is provisioned in the Supabase runtime config and is not stored in Git.
+Change the initial owner password before production launch. The login endpoint creates a
+30-day random session stored only as a hash in `chess_admin_sessions`; the browser receives
+an HttpOnly, Secure (on HTTPS), SameSite=Strict cookie scoped to `/api/chess`.
+
+## Database setup for a fresh project
+
+Run `supabase/chess-schema.sql` in the Supabase SQL Editor. Then securely provision the
+`chess_runtime_config` singleton with:
+- SHA-256 hex digest of the server-to-server `CHESS_INTERNAL_SECRET`
+- SHA-256 hex digest of the initial owner password
+- VAPID public and private keys
+- A VAPID subject (a `mailto:` contact address or an HTTPS site URL)
+
+Never commit these values to Git. The current connected project already has its singleton
+provisioned.
+
+## Security and behavior notes
+
+- Visitor session tokens are generated in the browser; only their SHA-256 hashes are stored.
+- Server-side `chess.js` validates every move before it is persisted.
+- Optimistic version checks reject overlapping/stale moves.
+- Visitor game queries require the matching anonymous token; admin actions require a valid
+  HttpOnly owner session.
+- Supabase tables have RLS enabled and no direct public policies.
+- Vercel is the only public-facing API proxy; the internal secret is sent server-to-server.
