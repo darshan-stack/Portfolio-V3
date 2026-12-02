@@ -21,17 +21,7 @@ Applications normally execute in user mode. They cannot directly access arbitrar
 
 A system call is the formal request to cross that boundary. For example, `read()` asks the kernel to obtain bytes from a file descriptor. The kernel validates the request, checks permissions and object state, performs or schedules the necessary work, and returns a result.
 
-```mermaid
-flowchart TB
-  U[User application]
-  L[libc / runtime wrapper]
-  SC[System call instruction]
-  K[Kernel entry + validation]
-  V[VFS / memory / network / driver subsystem]
-  H[Device or kernel-managed resource]
-  U --> L --> SC --> K --> V --> H
-  H --> V --> K --> SC --> L --> U
-```
+![Linux system call path](/blog/diagrams/linux-kernel-path.svg)
 
 The boundary crossing is not the whole cost of an operation. A cache miss, filesystem lookup, page fault, device queue, or network wait may dominate.
 
