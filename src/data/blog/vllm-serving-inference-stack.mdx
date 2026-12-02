@@ -28,23 +28,7 @@ A request with a 6,000-token prompt and a 100-token answer can have a very diffe
 
 The following is a conceptual view. Exact process boundaries and internal APIs vary by vLLM version and deployment mode.
 
-```mermaid
-flowchart TB
-  C[Clients / SDKs] --> API[OpenAI-compatible API]
-  API --> T[Tokenization + request validation]
-  T --> S[Engine scheduler]
-  S --> P[Prefill: prompt computation]
-  S --> D[Decode: next-token iterations]
-  P --> KV[(Paged KV cache)]
-  D <--> KV
-  P --> W[Model workers]
-  D --> W
-  W --> GPU[GPU kernels: attention / GEMM / sampling]
-  GPU --> O[Detokenization + streaming]
-  O --> C
-  S --> M[Metrics / tracing]
-  W --> M
-```
+![vLLM inference architecture](/blog/diagrams/vllm-inference-pipeline.svg)
 
 Think of the scheduler as the traffic controller, the KV cache as working memory, and the GPU kernels as the execution machinery. Optimizing only one layer may simply move the bottleneck somewhere else.
 
