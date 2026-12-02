@@ -111,12 +111,12 @@ export default function ChessBoard({
               )}
               {isTarget && <span className="absolute h-[28%] w-[28%] rounded-full bg-black/25" />}
               {rowIndex === 7 && (
-                <span className={\`absolute bottom-0.5 right-1 text-[9px] font-semibold ${light ? 'text-[#77945b]' : 'text-[#eadfca]'}\`}>
+                <span className={"absolute bottom-0.5 right-1 text-[9px] font-semibold " + (light ? "text-[#77945b]" : "text-[#eadfca]")}>
                   {file}
                 </span>
               )}
               {colIndex === 0 && (
-                <span className={\`absolute left-1 top-0.5 text-[9px] font-semibold ${light ? 'text-[#77945b]' : 'text-[#eadfca]'}\`}>
+                <span className={"absolute left-1 top-0.5 text-[9px] font-semibold " + (light ? "text-[#77945b]" : "text-[#eadfca]")}>
                   {rank}
                 </span>
               )}
