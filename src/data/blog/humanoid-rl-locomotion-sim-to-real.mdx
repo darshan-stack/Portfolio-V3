@@ -26,22 +26,22 @@ At each control step, the robot receives an observation and emits an action. In 
 
 The policy maps observation to action:
 
-[
+$
 a_t = pi_	heta(o_t)
-]
+$
 
 The environment advances the simulated robot, returns the next observation, and provides a reward:
 
-[
+$
 (o_t, a_t, r_t, o_{t+1})
-]
+$
 
 The training objective is to learn parameters (	heta) that maximize expected discounted return:
 
-[
+$
 J(	heta) = mathbb{E}_{pi_	heta}
 left[sum_{t=0}^{T} gamma^t r_tight]
-]
+$
 
 The observation is not necessarily the full physical state. In real robots, the controller may not directly know every contact force, exact friction coefficient, or external disturbance. That distinction becomes important during deployment.
 
@@ -57,9 +57,9 @@ There are several common choices:
 
 **Joint position targets.** The policy outputs desired joint positions, often as offsets from a nominal pose. A low-level PD controller converts those targets into torques. This is a practical starting point because the policy does not need to learn raw motor stabilization from scratch.
 
-[
+$
 	au = K_p(q^* - q) + K_d(dot q^* - dot q)
-]
+$
 
 **Joint torque commands.** The policy directly outputs torques. This gives more authority, but it makes training and sim-to-real transfer more sensitive to motor models, gains, delays, and saturation.
 
@@ -71,7 +71,7 @@ The control frequency, action scaling, joint order, actuator limits, and low-lev
 
 A typical locomotion reward has terms for velocity tracking, body stability, smoothness, energy, and contacts. One illustrative formulation is:
 
-[
+$
 r_t =
 w_v r_{velocity}
 + w_omega r_{yaw}
@@ -80,14 +80,14 @@ w_v r_{velocity}
 - w_a |a_t-a_{t-1}|^2
 - w_s r_{slip}
 - w_f r_{fall}
-]
+$
 
 For example, forward velocity tracking can use an exponential error:
 
-[
+$
 r_{velocity} =
 expleft(-rac{|v_{xy}-v^*_{xy}|^2}{sigma_v}ight)
-]
+$
 
 A reward is a design hypothesis. If the robot learns to drag its feet, hop in place, or exploit a simulation artifact, it is telling you that the objective and constraints do not fully express the intended behavior.
 
@@ -107,7 +107,7 @@ A simplified training cycle:
 
 The clipped objective limits how far the new policy probability ratio moves during an update:
 
-[
+$
 L^{CLIP}(	heta)=
 mathbb{E}_tleft[
 minleft(
@@ -115,7 +115,7 @@ minleft(
 operatorname{clip}(ho_t(	heta),1-epsilon,1+epsilon)hat A_t
 ight)
 ight]
-]
+$
 
 where (ho_t(	heta)) is the new-to-old action probability ratio and (hat A_t) is the estimated advantage.
 
@@ -127,15 +127,7 @@ Training immediately on steep slopes, random pushes, high speeds, and slippery s
 
 A curriculum increases difficulty as competence improves:
 
-```mermaid
-flowchart LR
-  A[Stand and balance] --> B[Slow forward walking]
-  B --> C[Velocity and yaw tracking]
-  C --> D[Turns and lateral motion]
-  D --> E[External pushes]
-  E --> F[Uneven terrain and steps]
-  F --> G[Combined commands + disturbances]
-```
+
 
 Progression should be based on measurable success criteria: fall rate, velocity tracking error, contact stability, recovery success, and performance on held-out environments. Advancing only because the training iteration count is high is not a curriculum.
 
@@ -157,23 +149,7 @@ System identification complements randomization. Measure the real robot's motor 
 
 The policy sees a particular observation vector and emits actions with specific units, order, offsets, and timing. Deployment must preserve that contract.
 
-```mermaid
-flowchart TB
-  subgraph Sim["Training in simulation"]
-    S1[Simulated IMU + joints] --> S2[Observation normalization]
-    S2 --> S3[Policy]
-    S3 --> S4[Action scaling + PD]
-    S4 --> S5[Physics]
-  end
-  subgraph Real["Deployment on hardware"]
-    H1[Real IMU + encoders] --> H2[Same normalization]
-    H2 --> H3[Exported policy]
-    H3 --> H4[Same action mapping + limits]
-    H4 --> H5[Motor drivers]
-  end
-  S2 -. "same feature contract" .-> H2
-  S4 -. "same units and semantics" .-> H4
-```
+
 
 A robust deployment checklist includes:
 
