@@ -3,7 +3,6 @@
 import { githubConfig } from '@/config/Github';
 import { useTheme } from 'next-themes';
 import dynamic from 'next/dynamic';
-import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
 import Container from '../common/Container';
@@ -24,23 +23,23 @@ type ContributionItem = {
 
 type GitHubContributionResponse = {
   date: string;
-  contributionCount: number;
-  contributionLevel:
-    | 'NONE'
-    | 'FIRST_QUARTILE'
-    | 'SECOND_QUARTILE'
-    | 'THIRD_QUARTILE'
-    | 'FOURTH_QUARTILE';
+  count: number;
+  level: number;
 };
 
-function filterLastYear(contributions: ContributionItem[]): ContributionItem[] {
-  const oneYearAgo = new Date();
-  oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
+function isContributionItem(item: unknown): item is GitHubContributionResponse {
+  if (typeof item !== 'object' || item === null) return false;
 
-  return contributions.filter((item) => {
-    const itemDate = new Date(item.date);
-    return itemDate >= oneYearAgo;
-  });
+  const value = item as Record<string, unknown>;
+  return (
+    typeof value.date === 'string' &&
+    typeof value.count === 'number' &&
+    Number.isFinite(value.count) &&
+    typeof value.level === 'number' &&
+    Number.isInteger(value.level) &&
+    value.level >= 0 &&
+    value.level <= 4
+  );
 }
 
 export default function Github() {
@@ -54,54 +53,44 @@ export default function Github() {
     async function fetchData() {
       try {
         setIsLoading(true);
+        setHasError(false);
+
         const response = await fetch(
-          `${githubConfig.apiUrl}/${githubConfig.username}.json`,
+          `${githubConfig.apiUrl}/${githubConfig.username}?y=last`,
+          { headers: { Accept: 'application/json' } },
         );
-        const data: { contributions?: unknown[] } = await response.json();
 
-        if (data?.contributions && Array.isArray(data.contributions)) {
-          const flattenedContributions = data.contributions.flat();
-
-          const contributionLevelMap = {
-            NONE: 0,
-            FIRST_QUARTILE: 1,
-            SECOND_QUARTILE: 2,
-            THIRD_QUARTILE: 3,
-            FOURTH_QUARTILE: 4,
-          };
-
-          const validContributions = flattenedContributions
-            .filter(
-              (item: unknown): item is GitHubContributionResponse =>
-                typeof item === 'object' &&
-                item !== null &&
-                'date' in item &&
-                'contributionCount' in item &&
-                'contributionLevel' in item,
-            )
-            .map((item: GitHubContributionResponse) => ({
-              date: String(item.date),
-              count: Number(item.contributionCount || 0),
-              level: (contributionLevelMap[
-                item.contributionLevel as keyof typeof contributionLevelMap
-              ] || 0) as ContributionItem['level'],
-            }));
-
-          if (validContributions.length > 0) {
-            const total = validContributions.reduce(
-              (sum, item) => sum + item.count,
-              0,
-            );
-            setTotalContributions(total);
-
-            const filteredContributions = filterLastYear(validContributions);
-            setContributions(filteredContributions);
-          } else {
-            setHasError(true);
-          }
-        } else {
-          setHasError(true);
+        if (!response.ok) {
+          throw new Error(`GitHub contributions API returned ${response.status}`);
         }
+
+        const data: {
+          contributions?: unknown[];
+          total?: Record<string, number>;
+        } = await response.json();
+
+        if (!Array.isArray(data.contributions)) {
+          throw new Error('GitHub contributions response did not include a calendar');
+        }
+
+        const validContributions = data.contributions
+          .filter(isContributionItem)
+          .map((item) => ({
+            date: item.date,
+            count: item.count,
+            level: item.level as ContributionItem['level'],
+          }));
+
+        if (validContributions.length === 0) {
+          throw new Error('GitHub returned an empty contribution calendar');
+        }
+
+        const total =
+          data.total?.lastYear ??
+          validContributions.reduce((sum, item) => sum + item.count, 0);
+
+        setTotalContributions(total);
+        setContributions(validContributions);
       } catch (err) {
         console.error('Failed to fetch GitHub contributions:', err);
         setHasError(true);
@@ -116,6 +105,17 @@ export default function Github() {
   return (
     <Container className="mt-20">
       <SectionHeading subHeading="Code" heading="GitHub Activity" />
+      <p className="mt-2 text-sm text-foreground/55">
+        Public contribution calendar for{' '}
+        <a
+          href={`https://github.com/${githubConfig.username}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline underline-offset-4 hover:text-foreground"
+        >
+          @{githubConfig.username}
+        </a>
+      </p>
       <div className="mt-8">
         {isLoading ? (
           <div className="flex items-center justify-center py-16">
@@ -133,15 +133,6 @@ export default function Github() {
             </div>
             <p className="mb-2 font-medium">{githubConfig.errorState.title}</p>
             <p className="mb-4 text-sm">{githubConfig.errorState.description}</p>
-            <Button variant="outline" asChild>
-              <Link
-                href={`https://github.com/${githubConfig.username}`}
-                className="inline-flex items-center gap-2"
-              >
-                <GithubIcon className="h-4 w-4" />
-                {githubConfig.errorState.buttonText}
-              </Link>
-            </Button>
           </div>
         ) : (
           <div className="rounded-lg border border-border p-6">
@@ -171,20 +162,20 @@ export default function Github() {
               Total: <span className="font-bold">{totalContributions.toLocaleString()}</span> contributions
             </p>
           </div>
-          <div className="mt-5 flex justify-center">
-            <Button variant="outline" asChild>
-              <Link
-                href={`https://github.com/${githubConfig.username}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2"
-              >
-                <GithubIcon className="h-4 w-4" />
-                Visit my GitHub profile
-              </Link>
-            </Button>
-          </div>
         )}
+        <div className="mt-5 flex justify-center">
+          <Button variant="outline" asChild>
+            <a
+              href={`https://github.com/${githubConfig.username}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2"
+            >
+              <GithubIcon className="h-4 w-4" />
+              Visit my GitHub profile
+            </a>
+          </Button>
+        </div>
       </div>
     </Container>
   );
