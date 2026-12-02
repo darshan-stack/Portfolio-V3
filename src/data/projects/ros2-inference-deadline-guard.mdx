@@ -1,0 +1,27 @@
+---
+title: 'ROS 2 Inference Deadline Guard'
+description: 'A bounded-latency ROS 2 lifecycle component for edge inference that prevents stale detections from reaching downstream consumers.'
+technologies:
+  ['ROS 2', 'C++', 'rclcpp', 'ONNX Runtime', 'ros2_tracing', 'LTTng']
+timeline: '2026'
+featured: false
+challenges:
+  - Bounding queued frames when inference runs slower than camera input
+  - Detecting stalled workers and transitioning cleanly into degraded operation
+learnings:
+  - Keep inference authority separate from actuator control
+  - Track output age and queue bounds, not just inference duration
+isPublished: true
+---
+
+## Problem
+
+Edge inference can fall behind incoming camera frames. If downstream nodes consume old detections as though they were current, latency can undermine the usefulness of the perception result.
+
+## Approach
+
+The ROS 2 C++ lifecycle component wraps ONNX Runtime with a bounded latest-frame queue, propagates capture timestamps, gates outputs by age, and watches for a hung inference worker. Its degraded-mode policy reports health and “no fresh inference” state, with an optional classical-detector fallback. Actuator authority remains outside the inference path.
+
+## Validation
+
+The project uses rosbag replay and deterministic fault injection for delayed inference, worker crashes, and CPU contention. It tracks output age, deadline misses, dropped frames, and queue bounds, with instrumentation through `ros2_tracing` and LTTng. The resume does not report numerical results, so this case study describes the validation method rather than claiming a measured latency or deadline-miss rate.

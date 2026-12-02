@@ -1,0 +1,26 @@
+---
+title: 'Linux Kernel Observability Toolkit'
+description: 'A CO-RE eBPF trace-integrity checker and read-only cgroup v2/PSI timeline for diagnosing resource pressure.'
+technologies: ['C', 'libbpf', 'eBPF CO-RE', 'cgroup v2', 'PSI', 'stress-ng']
+timeline: '2026'
+featured: false
+challenges:
+  - Checking that tracing output is complete instead of assuming captured events are trustworthy
+  - Correlating kernel pressure signals with the affected process or container
+learnings:
+  - Compare trace entry/exit counts and ring-buffer loss with an independent oracle
+  - Probe kernel tracing capabilities instead of relying only on version strings
+isPublished: true
+---
+
+## Problem
+
+Kernel tracing can silently lose events, while CPU, memory, or I/O pressure signals are difficult to interpret without the process or container context that produced them.
+
+## Approach
+
+The toolkit pairs a libbpf CO-RE eBPF tracer with an independent userspace oracle. It checks entry/exit counts, ring-buffer loss, and observer overhead rather than assuming the trace is complete. A read-only cgroup v2 and PSI sampler records `memory.events`, `cpu.stat`, and `io.stat` in a timestamped timeline linked to process and container identity. A capability preflight probes tracefs, BTF, kernel configuration, and tracepoint availability.
+
+## Validation
+
+The resume describes stress-ng scenarios using CPU quotas and `memory.max` to exercise pressure and OOM behavior. It does not report overhead percentages or event-loss counts, so this case study avoids adding numerical results.
