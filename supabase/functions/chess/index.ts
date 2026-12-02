@@ -1,6 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 import { Chess } from "npm:chess.js@1.4.0";
-import webpush from "npm:web-push@4.0.0";
+import * as webpush from "npm:web-push@4.0.0";
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;

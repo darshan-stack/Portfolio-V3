@@ -1,19 +1,23 @@
 export const footerConfig = {
-  developer: 'Satyam',
+  developer: 'Darshan Mistari',
   text: 'Built with PyTorch & Passion',
-  copyright: '© 2026 Satyam — All rights reserved.',
+  copyright: '© 2026 Darshan Mistari — All rights reserved.',
   links: [
     {
-      name: 'GitHub',
-      href: 'https://github.com/darshanxdevs',
+      name: 'X',
+      href: 'https://x.com/Darshan____DZ',
     },
     {
       name: 'LinkedIn',
       href: 'https://www.linkedin.com/in/darshanxdevs/',
     },
     {
-      name: 'Medium',
-      href: 'https://medium.com/@darshanmistaridz',
+      name: 'GitHub',
+      href: 'https://github.com/darshan-stack',
+    },
+    {
+      name: 'Email',
+      href: 'mailto:darshanmistari14@gmail.com',
     },
   ],
 };
