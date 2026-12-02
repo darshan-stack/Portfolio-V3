@@ -1,0 +1,186 @@
+---
+title: 'Inside vLLM: Building a High-Throughput LLM Inference Stack'
+description: 'A systems-level walkthrough of request scheduling, PagedAttention, KV-cache lifecycle, CUDA execution, observability, and production trade-offs in modern vLLM serving.'
+image: '/meta/blogs.png'
+tags: ['vLLM', 'LLM Systems', 'CUDA', 'Inference', 'MLOps']
+date: '2026-12-02'
+isPublished: true
+---
+
+# Inside vLLM: Building a High-Throughput LLM Inference Stack
+
+Serving a language model is a different engineering problem from training one. During training, the workload is usually organized around large batches and predictable tensor shapes. In production inference, requests arrive at arbitrary times, prompts have different lengths, users stop generation early, and every request competes for GPU memory.
+
+That is why a fast model is not automatically a fast service. The serving engine has to coordinate memory, scheduling, kernels, network I/O, and latency objectives. vLLM is interesting because it treats those concerns as one system rather than as a thin HTTP wrapper around a model.
+
+This article follows one request through that system and explains where performance comes from, where it can disappear, and how to measure it honestly.
+
+## 1. The inference request has two very different phases
+
+Autoregressive generation is commonly described as two phases:
+
+- **Prefill:** process the input prompt and produce the initial key/value (KV) cache. This phase performs substantial parallel computation over the prompt.
+- **Decode:** generate one or a small number of new tokens per step. Each step reuses the KV cache and is often constrained by memory movement and sequential token dependencies.
+
+A request with a 6,000-token prompt and a 100-token answer can have a very different resource profile from a request with a 100-token prompt and a 2,000-token answer. Treating both as identical jobs causes poor utilization and unpredictable latency.
+
+## 2. The serving architecture
+
+The following is a conceptual view. Exact process boundaries and internal APIs vary by vLLM version and deployment mode.
+
+```mermaid
+flowchart TB
+  C[Clients / SDKs] --> API[OpenAI-compatible API]
+  API --> T[Tokenization + request validation]
+  T --> S[Engine scheduler]
+  S --> P[Prefill: prompt computation]
+  S --> D[Decode: next-token iterations]
+  P --> KV[(Paged KV cache)]
+  D <--> KV
+  P --> W[Model workers]
+  D --> W
+  W --> GPU[GPU kernels: attention / GEMM / sampling]
+  GPU --> O[Detokenization + streaming]
+  O --> C
+  S --> M[Metrics / tracing]
+  W --> M
+```
+
+Think of the scheduler as the traffic controller, the KV cache as working memory, and the GPU kernels as the execution machinery. Optimizing only one layer may simply move the bottleneck somewhere else.
+
+## 3. PagedAttention: managing the memory that grows with every token
+
+For each transformer layer, attention needs keys and values associated with earlier tokens. As generation continues, the cache grows. A naive implementation may reserve large contiguous regions for requests, even though final sequence lengths are unknown. That can lead to fragmentation and memory that is reserved but not useful.
+
+PagedAttention divides the KV cache into fixed-size blocks. A logical token sequence maps to a sequence of physical blocks through block tables. Physical blocks need not be adjacent in GPU memory.
+
+```mermaid
+flowchart LR
+  subgraph Logical["Request's logical token stream"]
+    L1["tokens 0..15"] --> L2["tokens 16..31"] --> L3["tokens 32..47"]
+  end
+  subgraph Physical["Physical KV blocks in GPU memory"]
+    B7["block 7"] 
+    B2["block 2"]
+    B9["block 9"]
+  end
+  L1 -. "block table" .-> B7
+  L2 -. "block table" .-> B2
+  L3 -. "block table" .-> B9
+```
+
+The logical stream remains ordered, while physical allocation can be flexible. When a request finishes, its blocks can be returned to the allocator. Shared-prefix mechanisms can also let requests reuse cache blocks when their token prefixes match, subject to the engine's cache and isolation rules.
+
+The important idea is not that paging makes attention mathematically cheaper. It makes the memory-management problem more manageable, which allows the scheduler to keep more useful work resident.
+
+## 4. Continuous batching changes the unit of scheduling
+
+In static batching, a batch may be held together until its slowest sequence finishes. That wastes capacity when output lengths vary. Continuous batching instead updates the active set as requests complete and new requests become eligible.
+
+```mermaid
+sequenceDiagram
+  participant Q as Request queue
+  participant S as Scheduler
+  participant G as GPU
+  Q->>S: A, B, C arrive
+  S->>G: Schedule A, B, C
+  G-->>S: B completes
+  Q->>S: D arrives
+  S->>G: Next iteration: A, C, D
+  G-->>S: A completes
+  Q->>S: E arrives
+  S->>G: Next iteration: C, D, E
+```
+
+This improves utilization under mixed request lengths. It does not guarantee low latency by itself: admission policy, queue limits, token budgets, cache pressure, and workload shape still matter.
+
+Chunked prefill is another useful tool. A long prompt can be split into smaller scheduling units so that decode work does not have to wait behind one very large prefill. In current vLLM documentation, chunked prefill is part of the V1 scheduling design and can be tuned through the batched-token budget. Always validate behavior against the version actually deployed.
+
+## 5. CUDA execution: kernels, graphs, and precision
+
+Once the request is scheduled and its memory is available, the model workers execute the transformer. The critical work includes matrix multiplications, normalization, attention, and sampling. High-performance serving depends on matching kernels to GPU architecture, data types, tensor shapes, and batch composition.
+
+Several techniques appear in modern deployments:
+
+- **Fused kernels:** combine compatible operations to reduce launches and intermediate memory traffic.
+- **Attention kernel selection:** implementations such as FlashAttention-family or FlashInfer kernels can improve attention execution for supported shapes and hardware.
+- **CUDA graphs:** capture repeated execution patterns to reduce CPU launch overhead, where graph constraints and workload shape make capture practical.
+- **Quantization:** FP8, INT8, and lower-bit formats can reduce memory footprint and increase throughput, but accuracy and hardware support must be measured.
+- **Speculative decoding:** a draft model or proposal mechanism can accelerate generation when verification accepts enough proposed tokens.
+
+These are not universal toggles. A kernel that wins for one context length or GPU may lose for another. Benchmark the exact model, batch distribution, sequence lengths, and GPU.
+
+## 6. A practical measurement loop
+
+Do not evaluate a serving stack using a single tokens-per-second number. At minimum, collect:
+
+| Metric | What it tells you |
+| --- | --- |
+| Time to first token (TTFT) | How long users wait before output begins |
+| Inter-token latency (ITL) | Smoothness of streamed generation |
+| End-to-end latency | Total time to complete a request |
+| Output tokens / second | Decode throughput |
+| Queue time | Whether admission and scheduling are congested |
+| KV-cache usage | How close the engine is to cache capacity |
+| Preemptions / rejections | Whether memory or admission pressure is disrupting requests |
+| GPU utilization and memory bandwidth | Whether the accelerator is actually busy |
+
+vLLM exposes Prometheus-compatible metrics at `/metrics`. A basic inspection looks like this:
+
+```bash
+curl -s http://localhost:8000/metrics | grep -E \
+  'kv_cache_usage|time_to_first_token|inter_token_latency|num_requests|preemptions'
+```
+
+A useful benchmark report records the model revision, vLLM version, GPU model and count, tensor parallelism, quantization mode, prompt/output length distribution, concurrency, request rate, warm-up policy, and latency percentiles. Compare p50, p95, and p99; averages can hide user-visible tail latency.
+
+## 7. A reproducible deployment experiment
+
+Start with one model and one GPU, then change a single variable at a time. For example:
+
+```bash
+vllm serve Qwen/Qwen2.5-7B-Instruct \
+  --host 0.0.0.0 \
+  --port 8000 \
+  --max-model-len 8192
+```
+
+This is an illustrative starting command, not a universal production configuration. Check the model's license, GPU memory requirements, supported architecture, and current vLLM engine arguments before using it.
+
+Then run a controlled load test with at least two workload shapes: short prompts with short outputs, and long prompts with long outputs. Increase concurrency gradually. Record TTFT, ITL, throughput, cache pressure, and GPU memory for every run. Keep the random seed and request dataset fixed where possible.
+
+A sensible tuning order is:
+
+1. Confirm correctness and model compatibility.
+2. Establish a baseline at low concurrency.
+3. Increase concurrency until throughput stops improving or tail latency violates the target.
+4. Inspect queue time and KV-cache utilization.
+5. Test chunked prefill and token-budget changes for mixed prompt lengths.
+6. Evaluate quantization and alternative kernels independently.
+7. Re-run the complete workload after each meaningful change.
+
+## 8. Production concerns beyond tokens per second
+
+An inference server is an online service. It needs request timeouts, bounded queues, authentication, rate limits, health checks, graceful shutdown, capacity planning, and observability. Streaming clients may disconnect; workers may be restarted; a model load may fail; and a GPU may become unhealthy.
+
+Avoid exposing an unauthenticated inference endpoint to the public internet. Put it behind a gateway, control who can submit requests, cap input and output lengths, and track per-tenant consumption. For multi-GPU systems, validate collective communication and topology rather than assuming more GPUs always mean proportionally higher throughput.
+
+## 9. What I would investigate next
+
+For a systems-oriented engineering project, I would focus on one measurable question: **Can scheduling decisions reduce p95 time-to-first-token without starving decode requests under a mixed workload?**
+
+Build a repeatable trace, capture per-request phase timings, and compare the baseline scheduler with a controlled experimental policy. Keep correctness tests and tail-latency budgets in the loop. This produces a useful engineering result even if the new policy does not win.
+
+## Takeaway
+
+vLLM is best understood as a coordinated inference runtime. Paged KV-cache allocation reduces memory-management friction; continuous batching keeps the GPU supplied with work; chunked prefill balances long prompts against active decode streams; and optimized kernels execute the model efficiently. The production skill is knowing which layer is limiting your workload and proving that a change improved the metric users actually feel.
+
+## References
+
+- [vLLM documentation](https://docs.vllm.ai/en/latest/)
+- [vLLM optimization guide](https://docs.vllm.ai/en/latest/configuration/optimization/)
+- [vLLM production metrics](https://docs.vllm.ai/en/latest/usage/metrics/)
+- [PagedAttention paper (SOSP 2023)](https://arxiv.org/abs/2309.06180)
+- [FlashAttention-2 paper](https://arxiv.org/abs/2307.08691)
+
+*Technical note: vLLM is evolving quickly. Scheduler internals, defaults, supported kernels, and command-line flags can change; use the documentation matching the exact release deployed.*
