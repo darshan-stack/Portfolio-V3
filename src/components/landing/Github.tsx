@@ -171,6 +171,19 @@ export default function Github() {
               Total: <span className="font-bold">{totalContributions.toLocaleString()}</span> contributions
             </p>
           </div>
+          <div className="mt-5 flex justify-center">
+            <Button variant="outline" asChild>
+              <Link
+                href={`https://github.com/${githubConfig.username}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2"
+              >
+                <GithubIcon className="h-4 w-4" />
+                Visit my GitHub profile
+              </Link>
+            </Button>
+          </div>
         )}
       </div>
     </Container>
