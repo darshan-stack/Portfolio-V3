@@ -6,7 +6,6 @@ import {
     IconBrandGithub,
     IconBrandLinkedin,
     IconBrandX,
-    IconMail,
     IconHome,
     IconBriefcase,
     IconCode,
