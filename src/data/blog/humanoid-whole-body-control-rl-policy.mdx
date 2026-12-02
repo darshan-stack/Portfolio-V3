@@ -1,0 +1,208 @@
+---
+title: 'Beyond Walking: RL Locomotion Policies and Whole-Body Control for Humanoids'
+description: 'How learned locomotion policies, motion tracking, task-space control, contact-aware optimization, and safety layers work together in modern humanoid whole-body control.'
+image: '/meta/hero.png'
+tags: ['Humanoid Robotics', 'Whole-Body Control', 'RL Policy', 'Motion Planning', 'Control Theory']
+date: '2026-12-02'
+isPublished: true
+---
+
+# Beyond Walking: RL Locomotion Policies and Whole-Body Control for Humanoids
+
+Walking is only one part of humanoid behavior. A useful humanoid should turn, reach, carry an object, recover balance, and coordinate its arms and torso while its feet interact with the ground. This is a whole-body control problem: every joint can influence the robot's balance, momentum, and ability to complete a task.
+
+A growing approach combines learned policies with model-based control. Reinforcement learning can produce adaptive behaviors from large-scale simulation, while whole-body control (WBC) provides a structured way to satisfy tasks and constraints. Understanding where each method belongs is more important than arguing that one should replace the other.
+
+## 1. What does whole-body control mean?
+
+A humanoid has many coupled degrees of freedom. Moving an arm changes angular momentum. Leaning the torso changes the center of mass. A foot contact constrains the motion of the leg and affects the forces the ground can apply.
+
+A whole-body controller chooses joint accelerations, velocities, or torques to satisfy tasks such as:
+
+- Track a desired base pose or center-of-mass trajectory.
+- Keep the support contacts physically feasible.
+- Track hand or end-effector targets.
+- Maintain joint and torque limits.
+- Preserve balance while responding to disturbances.
+
+A model-based controller often uses robot kinematics and dynamics. In task space, a desired end-effector velocity can be related to joint velocity through the Jacobian:
+
+[
+dot{x}=J(q)dot{q}
+]
+
+The Jacobian explains why a joint-space movement can have a complex effect on the hand or foot. Near singularities, some task-space directions become difficult to produce.
+
+## 2. The control stack: separate planning, policy, and actuation
+
+A practical architecture separates high-level intent, movement generation, contact-aware control, and motor-level execution.
+
+![Hybrid humanoid whole-body control architecture](/blog/diagrams/humanoid-wbc-architecture.svg)
+
+The best decomposition depends on the platform, available compute, sensor quality, and task. A learned policy may provide joint targets or residual corrections; a WBC layer may enforce constraints and realize task priorities.
+
+## 3. Model-based WBC: encode physical structure
+
+For a floating-base robot, the equations of motion can be written as:
+
+[
+M(q)ddot q + h(q,dot q) = S^T	au + J_c(q)^Tlambda
+]
+
+where:
+
+- (M(q)) is the generalized inertia matrix.
+- (h(q,dot q)) collects gravity, Coriolis, and related terms.
+- (S) selects actuated joints.
+- (	au) is the actuator torque vector.
+- (J_c) is the contact Jacobian.
+- (lambda) represents contact forces.
+
+A WBC optimizer can choose accelerations, torques, and contact forces to minimize task errors while respecting dynamics and constraints. A simplified quadratic program might minimize:
+
+[
+min_{ddot q,	au,lambda}
+|J_tddot q+dot J_tdot q-ddot x_t^*|_{W_t}^2
++|	au|_{W_	au}^2
+]
+
+subject to dynamics, contact consistency, friction limits, and actuator bounds.
+
+The objective and constraints are highly platform-dependent. For example, a rigid-foot contact model can be useful for stance planning but is only an approximation of deformable and slipping contacts.
+
+## 4. What the RL policy contributes
+
+An RL policy can learn a mapping from proprioceptive state and task commands to motor targets:
+
+[
+a_t = pi_	heta(o_t, c_t)
+]
+
+where (o_t) is the observation and (c_t) is the command. Depending on the training setup, the policy may learn gait timing, foot placement corrections, responses to pushes, and coordination across joints.
+
+The policy is not automatically a trajectory planner, contact-force optimizer, or safety mechanism. Those functions may be provided by other modules or implicitly represented in the learned behavior.
+
+Common training patterns include:
+
+- **Command-conditioned locomotion:** policy receives desired velocity and yaw rate.
+- **Motion imitation:** policy tracks reference poses or motion clips.
+- **Residual learning:** policy adds a bounded correction to a baseline controller.
+- **Teacher-student learning:** teacher uses privileged simulator information, student learns from deployable observations.
+- **Policy ensembles or skill selectors:** different behaviors are selected or blended for different task modes.
+
+The most important design question is what action the policy is allowed to command and what constraints remain enforced outside it.
+
+## 5. Hybrid control: learned adaptation with explicit constraints
+
+One useful conceptual design is to let the policy produce a desired task correction or nominal joint target, while WBC converts that intent into dynamically consistent commands.
+
+```mermaid
+flowchart LR
+  O[IMU + encoders + command] --> N[Observation normalization]
+  N --> PI[RL policy]
+  PI --> U[Desired motion / joint target]
+  U --> WBC[Whole-body controller]
+  X[Robot model + contacts] --> WBC
+  WBC --> LIM[Joint, torque, friction, safety limits]
+  LIM --> ACT[Actuator command]
+  ACT --> PLANT[Robot]
+  PLANT --> O
+```
+
+This separation can be helpful because learned components handle adaptation while model-based components provide structure. But it is not a universal guarantee of safety. A WBC layer can only enforce constraints represented correctly in its model; a bad state estimate or incorrect contact assumption can still produce unsafe commands.
+
+Another design is to run the policy as the primary controller and place a runtime monitor around it. The monitor can reject commands that violate simple limits, trigger a controlled stop, or switch to a recovery mode. Such a monitor should be tested independently and should not rely on the policy to recognize its own failure.
+
+## 6. Motion tracking and reference generation
+
+Reference motions can come from motion capture, teleoperation, trajectory optimization, or procedural gait generation. They need to be retargeted to the robot's morphology because human and robot joint structures differ.
+
+A motion-tracking objective may compare current robot pose with a reference:
+
+[
+r_{pose} = exp(-|q-q^{ref}|^2_{Sigma})
+]
+
+It can also track base orientation, angular velocity, end-effector positions, foot contacts, and future reference frames. Future frames provide information about where the motion is heading, but they must be available at deployment or represented through an appropriate command interface.
+
+Recent whole-body imitation work illustrates how RL and behavior cloning can be combined for coordinated motion. TWIST, for example, uses retargeted human motion and an RL-plus-behavior-cloning controller for whole-body teleoperation. This is a research direction, not a claim that one policy architecture is best for every robot.
+
+## 7. Contacts are the central difficulty
+
+During walking, the robot alternates between single support, double support, and transitions. Contact is not just a binary foot sensor signal. It involves forces, friction, impact, compliance, and uncertainty.
+
+A simplified Coulomb friction constraint is:
+
+[
+sqrt{lambda_x^2+lambda_y^2}leq mulambda_z,quad lambda_zgeq 0
+]
+
+where (mu) is the friction coefficient and (lambda) is the ground reaction force. This cone is often approximated by linear inequalities in optimization-based controllers.
+
+A controller that assumes a foot is fixed while it is actually slipping can produce poor state estimates and unstable corrections. Contact estimation, terrain perception, and force sensing can therefore matter as much as the policy network.
+
+## 8. Training policies for whole-body behavior
+
+A practical learning pipeline often looks like this:
+
+1. Validate the robot model, motor model, collision geometry, and contact parameters.
+2. Start with balance and simple locomotion.
+3. Add command-conditioned movement or reference tracking.
+4. Add upper-body tasks while preserving balance.
+5. Introduce disturbances, delays, and measured domain randomization.
+6. Evaluate on held-out terrains and combined tasks.
+7. Transfer to hardware only after the observation/action interface and safety plan are validated.
+
+Reward design should balance task tracking, stability, energy, action smoothness, and contact quality. Too much weight on imitation can make a policy replay a motion without adapting to disturbances. Too much weight on a simple velocity reward can produce awkward or lower-body-dominated motion. Evaluation must include behavior quality, not just a scalar reward.
+
+## 9. Runtime design and control frequency
+
+The complete loop may contain sensor acquisition, state estimation, policy inference, WBC optimization, command filtering, and motor updates. These stages have deadlines. If the learned policy runs at one rate and the motor controller at another, define exactly how actions are held or interpolated.
+
+A timing diagram makes the issue concrete:
+
+```mermaid
+sequenceDiagram
+  participant I as IMU / encoders
+  participant E as State estimator
+  participant P as RL policy
+  participant W as WBC / safety
+  participant M as Motor controller
+  I->>E: Timestamped measurements
+  E->>P: Observation at policy tick
+  P->>W: Desired action
+  W->>M: Bounded command
+  M-->>I: Physical response
+  Note over E,M: Measure execution time, jitter, and stale-data age
+```
+
+Log sensor age, policy inference duration, optimization duration, actuator command age, and deadline misses. A nominal loop frequency does not prove that every loop meets its deadline.
+
+## 10. How to compare architectures fairly
+
+A meaningful experiment compares controllers on the same robot model, command distribution, terrain set, and evaluation seeds. Report:
+
+- Task success rate and fall rate.
+- Velocity and motion-tracking error.
+- Contact slip and impact behavior.
+- Torque, power, and actuator saturation.
+- Recovery after standardized pushes.
+- Inference and optimization latency.
+- Generalization to held-out disturbances and terrain.
+
+A pure RL controller, a pure model-based WBC, and a hybrid controller may each win on different metrics. The right architecture is the one that satisfies the task and safety requirements on the target hardware.
+
+## Takeaway
+
+Humanoid whole-body control is about coordinating motion and contact across the entire body. RL provides a powerful way to learn adaptive behaviors, while model-based WBC can encode dynamics, task priorities, and constraints. Hybrid systems are promising because they combine complementary strengths, but they still require careful models, timing analysis, and hardware validation.
+
+## References
+
+- [TWIST: Teleoperated Whole-Body Imitation System, CoRL 2025](https://proceedings.mlr.press/v305/ze25a.html)
+- [HiLo: Learning Whole-Body Human-like Locomotion with Motion Tracking](https://arxiv.org/abs/2502.03122)
+- [Robot-Trains-Robot: Automatic Real-World Policy Adaptation and Learning for Humanoids, CoRL 2025](https://proceedings.mlr.press/v305/hu25a.html)
+- [Pinocchio rigid-body dynamics library](https://stack-of-tasks.github.io/pinocchio/)
+- [Drake documentation](https://drake.mit.edu/)
+- [Isaac Lab documentation](https://isaac-sim.github.io/IsaacLab/)
+
+*Technical note: The equations are simplified for explanation. A real implementation needs a consistent floating-base convention, contact model, frame definitions, actuator model, and validated numerical solver.*

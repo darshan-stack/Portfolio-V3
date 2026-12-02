@@ -1,0 +1,184 @@
+---
+title: 'Inside the Linux Kernel: From a System Call to the Scheduler'
+description: 'A practical systems tour of kernel/user boundaries, system calls, virtual memory, task scheduling, interrupts, eBPF, sched_ext, and PREEMPT_RT.'
+image: '/meta/gears.png'
+tags: ['Linux', 'Kernel', 'Operating Systems', 'eBPF', 'Systems']
+date: '2026-12-02'
+isPublished: true
+---
+
+# Inside the Linux Kernel: From a System Call to the Scheduler
+
+Linux feels simple when everything works: run a process, open a file, send a packet, read a sensor. Underneath, however, the kernel is coordinating CPU time, memory, devices, permissions, and concurrent execution across the entire machine.
+
+Understanding that coordination is especially useful when building robotics, GPU inference, embedded software, or performance-sensitive services. The kernel is not just a place where drivers live. It is the boundary manager between applications and hardware.
+
+This article follows a system call through the kernel, then connects the fundamentals to observability, extensible scheduling, and real-time systems.
+
+## 1. User space and kernel space
+
+Applications normally execute in user mode. They cannot directly access arbitrary physical memory or program devices. The kernel executes with elevated privilege and provides controlled interfaces.
+
+A system call is the formal request to cross that boundary. For example, `read()` asks the kernel to obtain bytes from a file descriptor. The kernel validates the request, checks permissions and object state, performs or schedules the necessary work, and returns a result.
+
+![Linux system call path](/blog/diagrams/linux-kernel-path.svg)
+
+The boundary crossing is not the whole cost of an operation. A cache miss, filesystem lookup, page fault, device queue, or network wait may dominate.
+
+## 2. What happens when read() is called?
+
+Consider:
+
+```c
+char buffer[4096];
+int fd = open("sensor.log", O_RDONLY);
+ssize_t n = read(fd, buffer, sizeof(buffer));
+```
+
+At a high level:
+
+1. The C library wrapper places the system call number and arguments in the architecture-defined registers.
+2. The CPU enters the kernel through the system-call mechanism and switches to a privileged execution context.
+3. The kernel checks the file descriptor and user buffer, then resolves the open file object.
+4. The VFS layer dispatches the operation to the relevant filesystem or device implementation.
+5. Data may already exist in the page cache, or the kernel may need storage I/O.
+6. The result is copied or mapped to the user buffer, and control returns to user mode.
+
+This is a conceptual path; exact details vary by architecture, filesystem, file type, and whether the operation blocks.
+
+## 3. Processes, threads, and scheduling
+
+The kernel schedules tasks. A task can be a process with its own address space or a thread sharing an address space with related threads. The scheduler chooses which runnable task should execute on each CPU.
+
+A useful simplified state model:
+
+```mermaid
+stateDiagram-v2
+  [*] --> New
+  New --> Runnable
+  Runnable --> Running: selected by scheduler
+  Running --> Runnable: preempted / time slice
+  Running --> Sleeping: waits for event or I/O
+  Sleeping --> Runnable: wake-up
+  Running --> Zombie: exits
+  Zombie --> [*]: reaped
+```
+
+On a multicore machine, scheduling also involves CPU affinity, migration cost, cache locality, load balancing, priority, and fairness. A latency-sensitive task can still be delayed by interrupt handling, long non-preemptible sections, lock contention, or higher-priority work.
+
+For diagnosis, distinguish **CPU saturation** from **scheduler latency**. A machine can have idle CPU capacity while a particular task waits behind affinity constraints, lock contention, or an unsuitable scheduling policy.
+
+## 4. Virtual memory: every process gets an address-space view
+
+Applications use virtual addresses. The MMU and page tables translate virtual addresses into physical memory, while the kernel manages mappings, permissions, page faults, reclaim, and swapping.
+
+```mermaid
+flowchart LR
+  A[Process virtual address] --> T[Page table walk / TLB]
+  T -->|mapped| P[Physical page in RAM]
+  T -->|not present / protection| F[Page fault handler]
+  F --> C{Valid mapping?}
+  C -->|yes| R[Allocate, load, or map page]
+  C -->|no| S[Signal / error]
+  R --> P
+```
+
+A page fault is not inherently a bug. It can be a normal first-touch allocation or demand-paged file access. But hard real-time code must be careful: a page fault can introduce unpredictable latency. Pre-faulting and locking memory may be appropriate in controlled real-time deployments, with a careful review of system-wide memory pressure.
+
+## 5. Interrupts and deferred work
+
+Devices use interrupts to notify the CPU that an event needs attention. The kernel keeps the immediate interrupt path short where possible and moves more expensive work into deferred contexts such as softirqs, tasklets in legacy paths, or threaded interrupt handlers.
+
+This matters in robotics. A sensor may produce data at a fixed frequency, but the application only sees it after hardware, interrupt handling, driver buffering, scheduling, and userspace processing have all completed.
+
+When timestamps are available at multiple layers, use them. Measuring only the time at which a ROS node receives a message cannot tell you whether the delay occurred in the sensor, bus, driver, kernel queue, or executor.
+
+## 6. PREEMPT_RT: reducing scheduling unpredictability
+
+The PREEMPT_RT work changes kernel execution and locking behavior to make more kernel activity preemptible and to use threaded interrupts in many paths. Priority inheritance helps prevent a high-priority task from being indefinitely blocked by a lower-priority task holding a lock needed by the high-priority one.
+
+It is not a magic switch that makes an entire application hard real-time. Hardware firmware, bus transactions, drivers, CPU power management, memory faults, and userspace design still matter.
+
+A good real-time engineering workflow is:
+
+- Define a deadline and a maximum acceptable jitter.
+- Identify the complete data path, from sensor timestamp to actuator command.
+- Use a kernel and driver set validated for the hardware.
+- Set priorities and CPU affinity deliberately, avoiding priority inversion.
+- Pre-allocate critical buffers and avoid unbounded work in the control loop.
+- Measure worst-case behavior under realistic CPU, I/O, and network load.
+
+For ROS 2, also inspect executor behavior, callback groups, DDS queues, message allocation, and synchronization. A real-time kernel cannot compensate for an unbounded callback or a blocking call in a control callback.
+
+## 7. eBPF: observing the system without rebuilding everything
+
+eBPF allows verified programs to run at selected kernel hooks. Depending on program type and permissions, it can support tracing, networking, security, and other use cases. It is useful when the question is not simply "is the CPU busy?" but "which task is waking late, where is time spent, and how often does this event happen?"
+
+A simplified observability pipeline:
+
+```mermaid
+flowchart LR
+  E[Kernel event / tracepoint] --> B[eBPF program]
+  B --> F[Filter + aggregate]
+  F --> R[Ring buffer / map]
+  R --> U[User-space collector]
+  U --> D[Dashboard / alert / trace]
+```
+
+For performance investigations, useful signals include scheduler wake-up-to-run delay, block I/O latency, syscall duration, page-fault rate, and network retransmits. Prefer existing tracepoints and well-maintained tooling where possible. Custom probes should be version-aware and validated for overhead.
+
+## 8. sched_ext: experimenting with scheduling policy
+
+The extensible scheduler class, sched_ext, allows a BPF scheduler to define scheduling behavior through a kernel-provided interface. This opens interesting experiments: workload-aware task placement, latency-oriented grouping, or custom fairness policies.
+
+But sched_ext is not a reason to replace the default scheduler casually. Scheduling policy is subtle: a policy that improves one benchmark can starve another workload or damage tail latency. The kernel documentation also warns that sched_ext interfaces are not a stable ABI across kernel versions.
+
+A safe experiment should start on a disposable machine or VM, keep a tested fallback, and measure throughput, fairness, context switches, migrations, and p95/p99 wake-up latency. Use the documented kernel configuration and examples for the exact kernel version.
+
+## 9. A practical inspection toolkit
+
+Start with observations before changing kernel settings:
+
+```bash
+# Kernel version and command line
+uname -a
+cat /proc/cmdline
+
+# CPU and memory pressure
+uptime
+vmstat 1
+free -h
+
+# Task scheduling and resource usage
+ps -eLo pid,tid,psr,cls,rtprio,pri,ni,stat,comm
+top -H
+
+# Interrupt distribution
+cat /proc/interrupts
+
+# Available trace events (when tracefs is mounted)
+sudo cat /sys/kernel/tracing/available_events | head
+```
+
+For tracing, tools such as `perf`, ftrace/trace-cmd, and bpftrace can answer different questions. Use a controlled capture window and record the workload conditions. Tracing itself has overhead, so do not assume the measurement is free.
+
+## 10. Why this matters for robotics and inference
+
+A robotics controller may need a fresh sensor estimate and actuator command at a fixed period. A GPU inference server may need CPU threads to feed kernels and manage network requests. Both can suffer from the same classes of problems: long critical sections, CPU migration, memory pressure, queue buildup, and priority mismatch.
+
+The engineering lesson is to trace the full path. "The model is slow" might actually mean the request waited in a queue. "The robot jitters" might mean the callback was delayed before the control law ran. Kernel-level observability helps separate symptoms from causes.
+
+## Takeaway
+
+The Linux kernel provides controlled access to hardware and coordinates the resources every application depends on. System calls, scheduling, virtual memory, interrupts, and tracing are connected pieces of one execution system. Learn the normal path first; then use real-time configuration or scheduler extensions only when measurements identify a problem that those tools can actually solve.
+
+## References
+
+- [Linux kernel documentation](https://docs.kernel.org/)
+- [Linux scheduler preemption documentation](https://www.kernel.org/doc/html/latest/scheduler/sched-preemption.html)
+- [PREEMPT_RT documentation](https://www.kernel.org/doc/html/latest/core-api/real-time/index.html)
+- [sched_ext documentation](https://docs.kernel.org/scheduler/sched-ext.html)
+- [eBPF documentation](https://docs.kernel.org/bpf/)
+- [Linux perf documentation](https://perf.wiki.kernel.org/)
+
+*Technical note: Kernel behavior and interfaces are version- and architecture-dependent. Validate configuration options and tracing hooks against the exact kernel shipped on the target device.*
