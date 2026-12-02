@@ -114,6 +114,29 @@ Deno.serve(async (req: Request) => {
     if (!internal || !safeEqual(internalHash, config.internal_secret_hash)) return json({ error: "Unauthorized backend request." }, 401);
     const body = await req.json();
     const action = String(body.action ?? "");
+
+    if (action === "visitor-count") {
+      const visitorId = String(body.visitorId ?? "");
+      const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+      if (!uuidPattern.test(visitorId)) {
+        return json({ error: "Invalid visitor identifier." }, 400);
+      }
+
+      const { error: insertError } = await db
+        .from("site_visitors")
+        .upsert({ visitor_id: visitorId }, {
+          onConflict: "visitor_id",
+          ignoreDuplicates: true,
+        });
+      if (insertError) throw insertError;
+
+      const { count, error: countError } = await db
+        .from("site_visitors")
+        .select("visitor_id", { count: "exact", head: true });
+      if (countError) throw countError;
+
+      return json({ totalVisitors: count ?? 0 });
+    }
     const visitorToken = req.headers.get("x-visitor-token");
     const adminToken = req.headers.get("x-admin-session");
     const isAdmin = await requireAdmin(adminToken);

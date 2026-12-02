@@ -3,37 +3,60 @@
 import { Eye } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
-const VISIT_KEY = 'portfolio-v3-visit-count';
-const SESSION_KEY = 'portfolio-v3-session-counted';
+const VISITOR_ID_KEY = 'portfolio-v3-global-visitor-id';
+
+function getOrCreateVisitorId(): string {
+  const existing = localStorage.getItem(VISITOR_ID_KEY);
+  if (existing) return existing;
+
+  const visitorId = crypto.randomUUID();
+  localStorage.setItem(VISITOR_ID_KEY, visitorId);
+  return visitorId;
+}
 
 export default function VisitorCounter() {
   const [count, setCount] = useState<number | null>(null);
 
   useEffect(() => {
-    try {
-      let visits = Number.parseInt(localStorage.getItem(VISIT_KEY) ?? '0', 10);
+    let cancelled = false;
 
-      // Count one visit per browser session, not every React render or route change.
-      if (!sessionStorage.getItem(SESSION_KEY)) {
-        visits += 1;
-        localStorage.setItem(VISIT_KEY, String(visits));
-        sessionStorage.setItem(SESSION_KEY, '1');
+    async function loadTotalVisitors() {
+      try {
+        const visitorId = getOrCreateVisitorId();
+        const response = await fetch('/api/chess', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ action: 'visitor-count', visitorId }),
+          cache: 'no-store',
+        });
+
+        if (!response.ok) {
+          throw new Error(`Visitor counter returned ${response.status}`);
+        }
+
+        const data: { totalVisitors?: unknown } = await response.json();
+        if (!cancelled && typeof data.totalVisitors === 'number') {
+          setCount(data.totalVisitors);
+        }
+      } catch (error) {
+        console.error('Failed to load global visitor count:', error);
       }
-
-      setCount(visits);
-    } catch {
-      // The badge remains hidden if browser storage is disabled.
     }
+
+    loadTotalVisitors();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   return (
     <aside
-      aria-label="Your portfolio visits on this browser"
+      aria-label="Total website visitors"
       className="fixed bottom-4 right-4 z-[100] flex items-center gap-2 rounded-full border border-border/70 bg-background/90 px-3 py-2 text-[10px] font-medium tracking-wide text-muted-foreground shadow-lg shadow-black/5 backdrop-blur-xl"
-      title="Visit count stored only in this browser"
+      title="Shared total of unique browser or device visitors"
     >
       <Eye size={13} aria-hidden="true" />
-      <span>YOUR VISITS</span>
+      <span>TOTAL VISITORS</span>
       <span className="font-mono tabular-nums text-foreground">
         {count === null ? '—' : count.toLocaleString()}
       </span>
