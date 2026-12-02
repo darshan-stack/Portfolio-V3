@@ -4,8 +4,9 @@ import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
   ...getMetadata('/chess'),
-  title: 'Play Chess with Darshan | Darshan Mistari',
-  description: 'Challenge Darshan to a live multiplayer chess game. Create a room and invite a friend to play online.',
+  title: 'Chess with Darshan | Darshan Mistari',
+  description: 'Play an asynchronous chess game with Darshan. Make your move anytime and return later to continue.',
+  manifest: '/chess.webmanifest',
 };
 
 export default function ChessPage() {
