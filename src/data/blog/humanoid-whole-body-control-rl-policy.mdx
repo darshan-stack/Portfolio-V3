@@ -37,23 +37,7 @@ The Jacobian explains why a joint-space movement can have a complex effect on th
 
 A practical architecture separates high-level intent, movement generation, contact-aware control, and motor-level execution.
 
-```mermaid
-flowchart TB
-  G[Task command: walk, turn, reach, carry] --> M[Motion / gait reference]
-  P[Perception + state estimator] --> W[Whole-body state]
-  M --> R[Reference + task targets]
-  W --> R
-  R --> C{Control architecture}
-  C -->|Model-based| QP[WBC optimization / inverse dynamics]
-  C -->|Learned| RL[RL policy]
-  C -->|Hybrid| HY[Policy + WBC / safety constraints]
-  QP --> S[Safety and actuator limits]
-  RL --> S
-  HY --> S
-  S --> PD[Low-level motor control]
-  PD --> ROBOT[Humanoid robot]
-  ROBOT --> P
-```
+![Hybrid humanoid whole-body control architecture](/blog/diagrams/humanoid-wbc-architecture.svg)
 
 The best decomposition depends on the platform, available compute, sensor quality, and task. A learned policy may provide joint targets or residual corrections; a WBC layer may enforce constraints and realize task priorities.
 
