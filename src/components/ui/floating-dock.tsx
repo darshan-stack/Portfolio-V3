@@ -61,7 +61,7 @@ const FloatingDockMobile = ({
                                 }}
                                 transition={{ delay: (items.length - 1 - idx) * 0.05 }}
                             >
-                                {/^https?:\\/\\//.test(item.href) || item.href.startsWith("mailto:") ? (
+                                {(item.href.startsWith("http://") || item.href.startsWith("https://")) || item.href.startsWith("mailto:") ? (
                                     <a
                                         href={item.href}
                                         key={item.title}
@@ -202,7 +202,7 @@ function IconContainer({
         </motion.div>
     );
 
-    return /^https?:\\/\\//.test(href) || href.startsWith("mailto:") ? (
+    return (href.startsWith("http://") || href.startsWith("https://")) || href.startsWith("mailto:") ? (
         <a
             href={href}
             target={href.startsWith("mailto:") ? undefined : "_blank"}
