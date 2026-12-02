@@ -10,8 +10,8 @@ export default function Footer() {
             <a
               key={link.name}
               href={link.href}
-              target="_blank"
-              rel="noopener noreferrer"
+              target={link.href.startsWith('mailto:') ? undefined : '_blank'}
+              rel={link.href.startsWith('mailto:') ? undefined : 'noopener noreferrer'}
             >
               {link.name}
             </a>
