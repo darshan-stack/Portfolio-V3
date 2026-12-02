@@ -26,23 +26,19 @@ At each control step, the robot receives an observation and emits an action. In 
 
 The policy maps observation to action:
 
-$
-a_t = pi_	heta(o_t)
-$
-
+```text
+a_t = pi_theta(o_t)
+```
 The environment advances the simulated robot, returns the next observation, and provides a reward:
 
-$
+```text
 (o_t, a_t, r_t, o_{t+1})
-$
-
+```
 The training objective is to learn parameters (	heta) that maximize expected discounted return:
 
-$
-J(	heta) = mathbb{E}_{pi_	heta}
-left[sum_{t=0}^{T} gamma^t r_tight]
-$
-
+```text
+J(theta) = E_pi_theta[ sum(t=0..T) gamma^t * r_t ]
+```
 The observation is not necessarily the full physical state. In real robots, the controller may not directly know every contact force, exact friction coefficient, or external disturbance. That distinction becomes important during deployment.
 
 ## 2. The complete learning and deployment loop
@@ -57,10 +53,9 @@ There are several common choices:
 
 **Joint position targets.** The policy outputs desired joint positions, often as offsets from a nominal pose. A low-level PD controller converts those targets into torques. This is a practical starting point because the policy does not need to learn raw motor stabilization from scratch.
 
-$
-	au = K_p(q^* - q) + K_d(dot q^* - dot q)
-$
-
+```text
+tau = K_p * (q_des - q) + K_d * (dq_des - dq)
+```
 **Joint torque commands.** The policy directly outputs torques. This gives more authority, but it makes training and sim-to-real transfer more sensitive to motor models, gains, delays, and saturation.
 
 **Residual actions.** A conventional controller provides a baseline action and the learned policy adds a bounded correction. This can preserve known structure while letting RL compensate for modeling errors or improve tracking.
@@ -71,24 +66,14 @@ The control frequency, action scaling, joint order, actuator limits, and low-lev
 
 A typical locomotion reward has terms for velocity tracking, body stability, smoothness, energy, and contacts. One illustrative formulation is:
 
-$
-r_t =
-w_v r_{velocity}
-+ w_omega r_{yaw}
-+ w_h r_{height}
-- w_	au |	au_t|^2
-- w_a |a_t-a_{t-1}|^2
-- w_s r_{slip}
-- w_f r_{fall}
-$
-
+```text
+r_t = w_v*r_velocity + w_omega*r_yaw + w_h*r_height - w_tau*|tau_t|^2 - w_a*|a_t-a_(t-1)|^2 - w_s*r_slip - w_f*r_fall
+```
 For example, forward velocity tracking can use an exponential error:
 
-$
-r_{velocity} =
-expleft(-rac{|v_{xy}-v^*_{xy}|^2}{sigma_v}ight)
-$
-
+```text
+r_velocity = exp( -|v_xy - v_xy_des|^2 / sigma_v )
+```
 A reward is a design hypothesis. If the robot learns to drag its feet, hop in place, or exploit a simulation artifact, it is telling you that the objective and constraints do not fully express the intended behavior.
 
 Inspect individual reward terms, trajectories, contact timing, action distributions, and failure cases. Do not look only at the total episode return.
@@ -107,16 +92,9 @@ A simplified training cycle:
 
 The clipped objective limits how far the new policy probability ratio moves during an update:
 
-$
-L^{CLIP}(	heta)=
-mathbb{E}_tleft[
-minleft(
-ho_t(	heta)hat A_t,
-operatorname{clip}(ho_t(	heta),1-epsilon,1+epsilon)hat A_t
-ight)
-ight]
-$
-
+```text
+L_clip(theta) = E_t[ min( rho_t(theta)*A_hat_t, clip(rho_t(theta), 1-epsilon, 1+epsilon)*A_hat_t ) ]
+```
 where (ho_t(	heta)) is the new-to-old action probability ratio and (hat A_t) is the estimated advantage.
 
 Parallel simulation increases experience collection throughput. It also makes experiment hygiene important: save the configuration, random seed, simulator version, robot asset revision, and checkpoint metadata.
