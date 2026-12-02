@@ -1,0 +1,255 @@
+---
+title: 'Teaching a Humanoid to Walk: Reinforcement Learning from Simulation to Reality'
+description: 'A deep practical guide to locomotion RL: robot state, action spaces, reward design, PPO training, curriculum learning, domain randomization, and sim-to-real validation.'
+image: '/meta/projects.png'
+tags: ['Humanoid Robotics', 'Reinforcement Learning', 'Locomotion', 'Isaac Lab', 'Control']
+date: '2026-12-02'
+isPublished: true
+---
+
+# Teaching a Humanoid to Walk: Reinforcement Learning from Simulation to Reality
+
+A humanoid walking across a room looks effortless to a person. For a robot, it is a repeated decision problem under uncertainty. The robot must estimate how its body is moving, predict what the ground will do, coordinate many joints, and keep its center of mass inside a support region that is constantly changing.
+
+Reinforcement learning (RL) offers a way to learn complex feedback behaviors through interaction. It is not a shortcut around control theory, dynamics, or careful testing. A useful locomotion system combines a well-defined robot model, stable low-level actuation, a training environment that captures important physics, and a policy whose behavior can be evaluated beyond the training reward.
+
+## 1. What exactly is the policy learning?
+
+At each control step, the robot receives an observation and emits an action. In a common velocity-tracking setup, the command might be desired forward speed, lateral speed, and yaw rate. The observation can contain:
+
+- Base orientation or projected gravity.
+- Angular velocity from the IMU.
+- Joint positions and velocities.
+- Previous actions.
+- Desired velocity command.
+- Optional contact or terrain information.
+
+The policy maps observation to action:
+
+[
+a_t = pi_	heta(o_t)
+]
+
+The environment advances the simulated robot, returns the next observation, and provides a reward:
+
+[
+(o_t, a_t, r_t, o_{t+1})
+]
+
+The training objective is to learn parameters (	heta) that maximize expected discounted return:
+
+[
+J(	heta) = mathbb{E}_{pi_	heta}
+left[sum_{t=0}^{T} gamma^t r_tight]
+]
+
+The observation is not necessarily the full physical state. In real robots, the controller may not directly know every contact force, exact friction coefficient, or external disturbance. That distinction becomes important during deployment.
+
+## 2. The complete learning and deployment loop
+
+```mermaid
+flowchart TB
+  R[Robot model: joints, mass, inertia, limits] --> E[Physics simulation]
+  C[Command sampler] --> O[Observation builder]
+  E --> O
+  O --> P[Policy network]
+  P --> A[Joint targets / residual actions]
+  A --> E
+  E --> RW[Reward + termination + episode statistics]
+  RW --> RL[RL optimizer: PPO]
+  RL --> P
+  P --> D[Export / runtime validation]
+  D --> H[Hardware interface + safety supervisor]
+  H --> RB[Real humanoid]
+  RB --> S[Logs, state estimation, evaluation]
+  S -->|system identification / refinement| E
+```
+
+This diagram separates training from deployment. A policy that performs well in simulation is a candidate controller, not proof of hardware readiness.
+
+## 3. Choosing an action space
+
+There are several common choices:
+
+**Joint position targets.** The policy outputs desired joint positions, often as offsets from a nominal pose. A low-level PD controller converts those targets into torques. This is a practical starting point because the policy does not need to learn raw motor stabilization from scratch.
+
+[
+	au = K_p(q^* - q) + K_d(dot q^* - dot q)
+]
+
+**Joint torque commands.** The policy directly outputs torques. This gives more authority, but it makes training and sim-to-real transfer more sensitive to motor models, gains, delays, and saturation.
+
+**Residual actions.** A conventional controller provides a baseline action and the learned policy adds a bounded correction. This can preserve known structure while letting RL compensate for modeling errors or improve tracking.
+
+The control frequency, action scaling, joint order, actuator limits, and low-level controller must match between simulation and hardware. A joint-order mismatch is enough to turn a successful policy into an unsafe one.
+
+## 4. Reward design: specify behavior, not a magic number
+
+A typical locomotion reward has terms for velocity tracking, body stability, smoothness, energy, and contacts. One illustrative formulation is:
+
+[
+r_t =
+w_v r_{velocity}
++ w_omega r_{yaw}
++ w_h r_{height}
+- w_	au |	au_t|^2
+- w_a |a_t-a_{t-1}|^2
+- w_s r_{slip}
+- w_f r_{fall}
+]
+
+For example, forward velocity tracking can use an exponential error:
+
+[
+r_{velocity} =
+expleft(-rac{|v_{xy}-v^*_{xy}|^2}{sigma_v}ight)
+]
+
+A reward is a design hypothesis. If the robot learns to drag its feet, hop in place, or exploit a simulation artifact, it is telling you that the objective and constraints do not fully express the intended behavior.
+
+Inspect individual reward terms, trajectories, contact timing, action distributions, and failure cases. Do not look only at the total episode return.
+
+## 5. PPO and parallel simulation
+
+Proximal Policy Optimization (PPO) is widely used in legged-robot training because it is relatively stable and straightforward to run with many parallel environments.
+
+A simplified training cycle:
+
+1. Run the current policy in many simulated environments.
+2. Collect observations, actions, rewards, and termination flags.
+3. Estimate returns and advantages, often with generalized advantage estimation (GAE).
+4. Optimize the clipped policy objective over minibatches for several epochs.
+5. Update the value function and repeat.
+
+The clipped objective limits how far the new policy probability ratio moves during an update:
+
+[
+L^{CLIP}(	heta)=
+mathbb{E}_tleft[
+minleft(
+ho_t(	heta)hat A_t,
+operatorname{clip}(ho_t(	heta),1-epsilon,1+epsilon)hat A_t
+ight)
+ight]
+]
+
+where (ho_t(	heta)) is the new-to-old action probability ratio and (hat A_t) is the estimated advantage.
+
+Parallel simulation increases experience collection throughput. It also makes experiment hygiene important: save the configuration, random seed, simulator version, robot asset revision, and checkpoint metadata.
+
+## 6. Curriculum learning: make the task harder gradually
+
+Training immediately on steep slopes, random pushes, high speeds, and slippery surfaces can produce noisy gradients and policies that fail before they learn basic balance.
+
+A curriculum increases difficulty as competence improves:
+
+```mermaid
+flowchart LR
+  A[Stand and balance] --> B[Slow forward walking]
+  B --> C[Velocity and yaw tracking]
+  C --> D[Turns and lateral motion]
+  D --> E[External pushes]
+  E --> F[Uneven terrain and steps]
+  F --> G[Combined commands + disturbances]
+```
+
+Progression should be based on measurable success criteria: fall rate, velocity tracking error, contact stability, recovery success, and performance on held-out environments. Advancing only because the training iteration count is high is not a curriculum.
+
+## 7. Domain randomization and system identification
+
+A simulator is always an approximation. To improve robustness, randomize parameters that are uncertain but physically meaningful:
+
+- Link mass and inertia within plausible tolerances.
+- Ground friction and restitution.
+- Motor strength, damping, and control latency.
+- Sensor noise, bias, and update delay.
+- Push disturbances and terrain geometry.
+
+Randomization should reflect measured uncertainty. If it is too narrow, the policy overfits. If it is unrealistically broad, the task may become unnecessarily difficult and learning can degrade.
+
+System identification complements randomization. Measure the real robot's motor response, delay, friction, and sensor characteristics, then tune the simulator so its behavior is closer to observed hardware. Do not use randomization to hide an incorrect URDF or actuator model.
+
+## 8. Sim-to-real is an interface-matching problem
+
+The policy sees a particular observation vector and emits actions with specific units, order, offsets, and timing. Deployment must preserve that contract.
+
+```mermaid
+flowchart TB
+  subgraph Sim["Training in simulation"]
+    S1[Simulated IMU + joints] --> S2[Observation normalization]
+    S2 --> S3[Policy]
+    S3 --> S4[Action scaling + PD]
+    S4 --> S5[Physics]
+  end
+  subgraph Real["Deployment on hardware"]
+    H1[Real IMU + encoders] --> H2[Same normalization]
+    H2 --> H3[Exported policy]
+    H3 --> H4[Same action mapping + limits]
+    H4 --> H5[Motor drivers]
+  end
+  S2 -. "same feature contract" .-> H2
+  S4 -. "same units and semantics" .-> H4
+```
+
+A robust deployment checklist includes:
+
+- Verify every observation index, unit, sign, and coordinate frame.
+- Verify joint order and target offsets.
+- Match control period and action hold behavior.
+- Validate normalization statistics and clipping.
+- Model actuator bandwidth and command delay.
+- Start with conservative commands and physical constraints.
+- Use a separate emergency stop and a safety supervisor.
+- Test on a restrained or supported platform before free walking.
+
+The safety supervisor should be outside the learned policy. It can enforce joint limits, torque limits, tilt thresholds, communication timeouts, and a safe stop state.
+
+## 9. Evaluate more than the training reward
+
+A practical evaluation matrix includes command tracking on flat ground, turns, lateral motion, pushes, slope transitions, uneven terrain, sensor noise, and recovery after perturbation. Report success rates across multiple seeds and held-out randomization settings.
+
+Useful metrics include:
+
+| Metric | Why it matters |
+| --- | --- |
+| Fall rate | Basic stability |
+| Velocity tracking error | Command following |
+| Recovery success | Robustness after disturbances |
+| Foot slip / contact quality | Physical plausibility |
+| Torque and power | Actuator stress and efficiency |
+| Action smoothness | Wear and controllability |
+| Generalization | Performance outside training conditions |
+
+A policy that walks quickly but consumes excessive torque or fails after a small push is not a robust locomotion controller.
+
+## 10. A practical project roadmap
+
+For a first research implementation, keep the scope narrow:
+
+**Stage 1 — Model validation.** Confirm joint axes, masses, inertias, collision geometry, contact parameters, actuator limits, and PD behavior.
+
+**Stage 2 — Standing and balance.** Train a simple policy with a narrow command distribution. Verify that the robot can stand and recover from small disturbances.
+
+**Stage 3 — Velocity tracking.** Add forward speed and yaw commands, then lateral velocity. Track performance and inspect reward components.
+
+**Stage 4 — Robustness.** Introduce measured domain randomization, sensor noise, delays, and push disturbances.
+
+**Stage 5 — Terrain.** Add ramps, low steps, and uneven ground through a staged curriculum.
+
+**Stage 6 — Deployment rehearsal.** Export the model, verify interface parity, profile inference time, and execute in a safe hardware test plan.
+
+## Takeaway
+
+Humanoid locomotion RL is an end-to-end systems problem. PPO may optimize the policy, but the robot model, action interface, reward, curriculum, simulator fidelity, and hardware safety determine whether the result is useful. The strongest workflow is disciplined: model, train, diagnose, randomize, validate, and only then transfer to the physical robot.
+
+## References
+
+- [Isaac Lab documentation](https://isaac-sim.github.io/IsaacLab/)
+- [Legged Gym](https://github.com/leggedrobotics/legged_gym)
+- [RSL-RL](https://github.com/leggedrobotics/rsl_rl)
+- [PPO paper](https://arxiv.org/abs/1707.06347)
+- [HiLo: Learning Whole-Body Human-like Locomotion](https://arxiv.org/abs/2502.03122)
+- [TWIST: Teleoperated Whole-Body Imitation System (CoRL 2025)](https://proceedings.mlr.press/v305/ze25a.html)
+- [Robot-Trains-Robot (CoRL 2025)](https://proceedings.mlr.press/v305/hu25a.html)
+
+*Technical note: Reward coefficients, action scaling, observation definitions, and training hyperparameters are robot-specific. Treat equations here as design patterns, not drop-in values.*
