@@ -61,3 +61,14 @@ grant all on public.chess_games, public.chess_push_subscriptions,
 -- Important: Insert the chess_runtime_config singleton separately via a secure secret
 -- provisioning workflow. Never commit internal secrets, admin password hashes, or VAPID
 -- private keys into this SQL file or your Git repository.
+
+-- Global unique visitor counter. One UUID per browser/device is recorded once.
+-- Access is server-side only through the chess Edge Function.
+create table public.site_visitors (
+  visitor_id uuid primary key,
+  first_seen_at timestamptz not null default now()
+);
+
+alter table public.site_visitors enable row level security;
+revoke all on public.site_visitors from public, anon, authenticated;
+grant all on public.site_visitors to service_role;
