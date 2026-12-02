@@ -5,7 +5,8 @@ import { FloatingDock } from '@/components/ui/floating-dock';
 import {
     IconBrandGithub,
     IconBrandLinkedin,
-    IconBrandMedium,
+    IconBrandX,
+    IconMail,
     IconHome,
     IconBriefcase,
     IconCode,
@@ -58,18 +59,25 @@ export function FloatingDockDemo() {
             href: 'https://www.linkedin.com/in/darshanxdevs/',
         },
         {
-            title: 'Medium',
+            title: 'X',
             icon: (
-                <IconBrandMedium className="h-full w-full text-neutral-500 dark:text-neutral-300" />
+                <IconBrandX className="h-full w-full text-neutral-500 dark:text-neutral-300" />
             ),
-            href: 'https://medium.com/@darshanmistaridz',
+            href: 'https://x.com/Darshan____DZ',
         },
         {
             title: 'GitHub',
             icon: (
                 <IconBrandGithub className="h-full w-full text-neutral-500 dark:text-neutral-300" />
             ),
-            href: 'https://github.com/darshanxdevs',
+            href: 'https://github.com/darshan-stack',
+        },
+        {
+            title: 'Email',
+            icon: (
+                <IconMail className="h-full w-full text-neutral-500 dark:text-neutral-300" />
+            ),
+            href: 'mailto:darshanmistari14@gmail.com',
         },
     ];
 
