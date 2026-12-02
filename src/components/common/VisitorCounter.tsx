@@ -1,30 +1,42 @@
 'use client';
 
-import { Users } from 'lucide-react';
+import { Eye } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
+const VISIT_KEY = 'portfolio-v3-visit-count';
+const SESSION_KEY = 'portfolio-v3-session-counted';
+
 export default function VisitorCounter() {
-  const [count, setCount] = useState(0);
+  const [count, setCount] = useState<number | null>(null);
 
   useEffect(() => {
-    // Simulate visitor count - replace with actual API call
-    const storedCount = localStorage.getItem('visitorCount');
-    const currentCount = storedCount ? parseInt(storedCount) : Math.floor(Math.random() * 5000) + 1000;
-    
-    // Increment on each visit
-    const newCount = currentCount + 1;
-    localStorage.setItem('visitorCount', newCount.toString());
-    setCount(newCount);
+    try {
+      let visits = Number.parseInt(localStorage.getItem(VISIT_KEY) ?? '0', 10);
+
+      // Count one visit per browser session, not every React render or route change.
+      if (!sessionStorage.getItem(SESSION_KEY)) {
+        visits += 1;
+        localStorage.setItem(VISIT_KEY, String(visits));
+        sessionStorage.setItem(SESSION_KEY, '1');
+      }
+
+      setCount(visits);
+    } catch {
+      // The badge remains hidden if browser storage is disabled.
+    }
   }, []);
 
   return (
-    <div className="fixed bottom-6 right-6 z-50">
-      <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-[#111111] border border-zinc-800 shadow-lg backdrop-blur-sm">
-        <Users size={16} className="text-zinc-400" />
-        <span className="text-xs font-mono text-zinc-300">
-          {count.toLocaleString()} visitors
-        </span>
-      </div>
-    </div>
+    <aside
+      aria-label="Your portfolio visits on this browser"
+      className="fixed bottom-4 right-4 z-[100] flex items-center gap-2 rounded-full border border-border/70 bg-background/90 px-3 py-2 text-[10px] font-medium tracking-wide text-muted-foreground shadow-lg shadow-black/5 backdrop-blur-xl"
+      title="Visit count stored only in this browser"
+    >
+      <Eye size={13} aria-hidden="true" />
+      <span>YOUR VISITS</span>
+      <span className="font-mono tabular-nums text-foreground">
+        {count === null ? '—' : count.toLocaleString()}
+      </span>
+    </aside>
   );
 }
