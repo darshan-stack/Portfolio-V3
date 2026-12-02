@@ -47,23 +47,7 @@ The observation is not necessarily the full physical state. In real robots, the 
 
 ## 2. The complete learning and deployment loop
 
-```mermaid
-flowchart TB
-  R[Robot model: joints, mass, inertia, limits] --> E[Physics simulation]
-  C[Command sampler] --> O[Observation builder]
-  E --> O
-  O --> P[Policy network]
-  P --> A[Joint targets / residual actions]
-  A --> E
-  E --> RW[Reward + termination + episode statistics]
-  RW --> RL[RL optimizer: PPO]
-  RL --> P
-  P --> D[Export / runtime validation]
-  D --> H[Hardware interface + safety supervisor]
-  H --> RB[Real humanoid]
-  RB --> S[Logs, state estimation, evaluation]
-  S -->|system identification / refinement| E
-```
+![Humanoid reinforcement learning training pipeline](/blog/diagrams/humanoid-rl-training.svg)
 
 This diagram separates training from deployment. A policy that performs well in simulation is a candidate controller, not proof of hardware readiness.
 
