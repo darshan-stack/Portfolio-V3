@@ -27,10 +27,9 @@ A whole-body controller chooses joint accelerations, velocities, or torques to s
 
 A model-based controller often uses robot kinematics and dynamics. In task space, a desired end-effector velocity can be related to joint velocity through the Jacobian:
 
-[
-dot{x}=J(q)dot{q}
-]
-
+```text
+dx = J(q) * dq
+```
 The Jacobian explains why a joint-space movement can have a complex effect on the hand or foot. Near singularities, some task-space directions become difficult to produce.
 
 ## 2. The control stack: separate planning, policy, and actuation
@@ -45,10 +44,9 @@ The best decomposition depends on the platform, available compute, sensor qualit
 
 For a floating-base robot, the equations of motion can be written as:
 
-[
-M(q)ddot q + h(q,dot q) = S^T	au + J_c(q)^Tlambda
-]
-
+```text
+M(q)*ddq + h(q,dq) = S^T*tau + J_c(q)^T*lambda
+```
 where:
 
 - (M(q)) is the generalized inertia matrix.
@@ -60,12 +58,9 @@ where:
 
 A WBC optimizer can choose accelerations, torques, and contact forces to minimize task errors while respecting dynamics and constraints. A simplified quadratic program might minimize:
 
-[
-min_{ddot q,	au,lambda}
-|J_tddot q+dot J_tdot q-ddot x_t^*|_{W_t}^2
-+|	au|_{W_	au}^2
-]
-
+```text
+minimize ||J_t*ddq + dJ_t*dq - ddx_target||^2_Wt + ||tau||^2_Wtau
+```
 subject to dynamics, contact consistency, friction limits, and actuator bounds.
 
 The objective and constraints are highly platform-dependent. For example, a rigid-foot contact model can be useful for stance planning but is only an approximation of deformable and slipping contacts.
@@ -74,10 +69,9 @@ The objective and constraints are highly platform-dependent. For example, a rigi
 
 An RL policy can learn a mapping from proprioceptive state and task commands to motor targets:
 
-[
-a_t = pi_	heta(o_t, c_t)
-]
-
+```text
+a_t = pi_theta(o_t, c_t)
+```
 where (o_t) is the observation and (c_t) is the command. Depending on the training setup, the policy may learn gait timing, foot placement corrections, responses to pushes, and coordination across joints.
 
 The policy is not automatically a trajectory planner, contact-force optimizer, or safety mechanism. Those functions may be provided by other modules or implicitly represented in the learned behavior.
@@ -119,10 +113,9 @@ Reference motions can come from motion capture, teleoperation, trajectory optimi
 
 A motion-tracking objective may compare current robot pose with a reference:
 
-[
-r_{pose} = exp(-|q-q^{ref}|^2_{Sigma})
-]
-
+```text
+r_pose = exp( -||q - q_ref||^2_Sigma )
+```
 It can also track base orientation, angular velocity, end-effector positions, foot contacts, and future reference frames. Future frames provide information about where the motion is heading, but they must be available at deployment or represented through an appropriate command interface.
 
 Recent whole-body imitation work illustrates how RL and behavior cloning can be combined for coordinated motion. TWIST, for example, uses retargeted human motion and an RL-plus-behavior-cloning controller for whole-body teleoperation. This is a research direction, not a claim that one policy architecture is best for every robot.
@@ -133,10 +126,9 @@ During walking, the robot alternates between single support, double support, and
 
 A simplified Coulomb friction constraint is:
 
-[
-sqrt{lambda_x^2+lambda_y^2}leq mulambda_z,quad lambda_zgeq 0
-]
-
+```text
+sqrt(lambda_x^2 + lambda_y^2) <= mu*lambda_z, with lambda_z >= 0
+```
 where (mu) is the friction coefficient and (lambda) is the ground reaction force. This cone is often approximated by linear inequalities in optimization-based controllers.
 
 A controller that assumes a foot is fixed while it is actually slipping can produce poor state estimates and unstable corrections. Contact estimation, terrain perception, and force sensing can therefore matter as much as the policy network.
