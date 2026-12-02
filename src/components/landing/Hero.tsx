@@ -78,16 +78,16 @@ export default function Hero() {
 
           <div className="hero-socials" aria-label="Social links">
             {socialLinks.map((link) => (
-              <Link
+              <a
                 key={link.name}
                 href={link.href}
                 aria-label={link.name}
                 title={link.name}
-                target="_blank"
-                rel="noopener noreferrer"
+                target={link.href.startsWith('mailto:') ? undefined : '_blank'}
+                rel={link.href.startsWith('mailto:') ? undefined : 'noopener noreferrer'}
               >
                 {link.icon}
-              </Link>
+              </a>
             ))}
           </div>
         </div>
