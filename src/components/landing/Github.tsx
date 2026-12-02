@@ -3,7 +3,6 @@
 import { githubConfig } from '@/config/Github';
 import { useTheme } from 'next-themes';
 import dynamic from 'next/dynamic';
-import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
 import Container from '../common/Container';
@@ -133,15 +132,6 @@ export default function Github() {
             </div>
             <p className="mb-2 font-medium">{githubConfig.errorState.title}</p>
             <p className="mb-4 text-sm">{githubConfig.errorState.description}</p>
-            <Button variant="outline" asChild>
-              <Link
-                href={`https://github.com/${githubConfig.username}`}
-                className="inline-flex items-center gap-2"
-              >
-                <GithubIcon className="h-4 w-4" />
-                {githubConfig.errorState.buttonText}
-              </Link>
-            </Button>
           </div>
         ) : (
           <div className="rounded-lg border border-border p-6">
@@ -171,20 +161,20 @@ export default function Github() {
               Total: <span className="font-bold">{totalContributions.toLocaleString()}</span> contributions
             </p>
           </div>
-          <div className="mt-5 flex justify-center">
-            <Button variant="outline" asChild>
-              <Link
-                href={`https://github.com/${githubConfig.username}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2"
-              >
-                <GithubIcon className="h-4 w-4" />
-                Visit my GitHub profile
-              </Link>
-            </Button>
-          </div>
         )}
+        <div className="mt-5 flex justify-center">
+          <Button variant="outline" asChild>
+            <a
+              href={`https://github.com/${githubConfig.username}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2"
+            >
+              <GithubIcon className="h-4 w-4" />
+              Visit my GitHub profile
+            </a>
+          </Button>
+        </div>
       </div>
     </Container>
   );
