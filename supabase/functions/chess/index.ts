@@ -96,7 +96,12 @@ async function moveGame(gameId: string, side: "w" | "b", from: string, to: strin
   const notification = actor === "visitor"
     ? { title: "Your chess opponent moved", body: "A visitor has made a move. Open Chess with Darshan to reply.", url: "/chess/admin", tag: "chess-darshan" }
     : { title: "Darshan played a move", body: "It's your turn in Chess with Darshan.", url: "/chess", tag: "chess-visitor-" + gameId };
-  const push = await sendPush(config, actor === "visitor" ? "darshan" : "visitor", actor === "visitor" ? null : gameId, notification);
+  let push = { sent: 0 };
+  try {
+    push = await sendPush(config, actor === "visitor" ? "darshan" : "visitor", actor === "visitor" ? null : gameId, notification);
+  } catch (error) {
+    console.error("Chess move saved but push delivery failed:", error instanceof Error ? error.message : "unknown");
+  }
   return { game: saved, push };
 }
 
@@ -180,7 +185,7 @@ Deno.serve(async (req: Request) => {
         if (!game || game.id !== gameId) return json({ error: "Game not found." }, 404);
       }
       const result = await moveGame(gameId, adminMove ? "w" : "b", String(body.from ?? ""), String(body.to ?? ""), String(body.promotion ?? "q"), adminMove ? "darshan" : "visitor", config);
-      return result.error ? json({ error: result.error }, result.status) : json(result);
+      return "error" in result ? json({ error: result.error }, result.status) : json(result);
     }
 
     if (action === "subscribe") {
