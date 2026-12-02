@@ -1,0 +1,27 @@
+---
+title: 'Linux Kernel Module & I2C Sensor Driver'
+description: 'A C-based Linux driver exposing an I2C IMU through character-device and sysfs interfaces with Device Tree and interrupt support.'
+technologies:
+  ['C', 'Linux Kernel', 'I2C', 'Character Device', 'Device Tree', 'IRQ']
+timeline: '2026'
+featured: false
+challenges:
+  - Coordinating device access and interrupt-driven sensor data safely
+  - Integrating a board-specific device through Device Tree and cross-compilation
+learnings:
+  - Choose synchronization primitives to match the shared state and execution context
+  - Keep driver architecture and test procedures documented alongside the overlay
+isPublished: true
+---
+
+## Problem
+
+An embedded Linux system needs a consistent way to expose IMU data from an I2C sensor to user space while handling data-ready interrupts and coordinating concurrent access.
+
+## Approach
+
+The loadable C kernel module exposes the sensor through a character device with `ioctl` and `sysfs` interfaces. It includes Device Tree bindings and interrupt-driven data-ready handling, using mutexes, spinlocks, and wait queues for synchronization.
+
+## Validation
+
+The driver was cross-compiled and tested on Raspberry Pi. The project documentation covers the driver architecture, Device Tree overlay, and test procedures. The resume does not specify throughput or interrupt-latency figures, so none are claimed here.

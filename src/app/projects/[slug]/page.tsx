@@ -52,14 +52,14 @@ export async function generateMetadata({
     openGraph: {
       title: `${title} - Project Case Study`,
       description,
-      images: [image],
+      images: image ? [image] : undefined,
       type: 'article',
     },
     twitter: {
       card: 'summary_large_image',
       title: `${title} - Project Case Study`,
       description,
-      images: [image],
+      images: image ? [image] : undefined,
     },
   };
 }
@@ -120,22 +120,25 @@ export default async function ProjectCaseStudyPage({
                           <h3 className="group-hover:text-primary text-lg font-semibold">
                             {project.frontmatter.title}
                           </h3>
-                          <div className="text-xs">
-                            <div
-                              className={`inline-block rounded px-2 py-1 text-xs font-medium ${
-                                project.frontmatter.status === 'completed'
-                                  ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400'
-                                  : project.frontmatter.status === 'in-progress'
-                                    ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400'
-                                    : 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400'
-                              }`}
-                            >
-                              {project.frontmatter.status
-                                .charAt(0)
-                                .toUpperCase() +
-                                project.frontmatter.status.slice(1)}
+                          {project.frontmatter.status && (
+                            <div className="text-xs">
+                              <div
+                                className={`inline-block rounded px-2 py-1 text-xs font-medium ${
+                                  project.frontmatter.status === 'completed'
+                                    ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400'
+                                    : project.frontmatter.status ===
+                                        'in-progress'
+                                      ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400'
+                                      : 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400'
+                                }`}
+                              >
+                                {project.frontmatter.status
+                                  .charAt(0)
+                                  .toUpperCase() +
+                                  project.frontmatter.status.slice(1)}
+                              </div>
                             </div>
-                          </div>
+                          )}
                         </div>
                         <p className="text-muted-foreground line-clamp-2 text-sm">
                           {project.frontmatter.description}

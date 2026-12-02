@@ -37,13 +37,21 @@ export function ProjectCard({ project }: ProjectCardProps) {
     >
       <CardHeader className="p-0">
         <div className="project-card-image group relative aspect-video overflow-hidden border-b border-border">
-          <Image
-            className="h-full w-full object-cover"
-            src={project.image}
-            alt={project.title}
-            width={1920}
-            height={1080}
-          />
+          {project.image ? (
+            <Image
+              className="h-full w-full object-cover"
+              src={project.image}
+              alt={project.title}
+              width={1920}
+              height={1080}
+            />
+          ) : (
+            <div className="flex h-full items-end bg-muted/30 p-6">
+              <span className="text-sm font-medium uppercase tracking-[0.16em] text-muted-foreground">
+                {project.technologies[0]?.name ?? 'Project'}
+              </span>
+            </div>
+          )}
           {project.video && (
             <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
               <DialogTrigger asChild>
@@ -79,22 +87,24 @@ export function ProjectCard({ project }: ProjectCardProps) {
               </h3>
             </Link>
             <div className="flex items-center gap-2">
-              <Tooltip>
-                <TooltipTrigger>
-                  <Link
-                    className="text-foreground/60 hover:text-foreground flex size-6 items-center justify-center transition-colors"
-                    href={project.link}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="View project website"
-                  >
-                    <Website />
-                  </Link>
-                </TooltipTrigger>
-                <TooltipContent>
-                  <p>View Website</p>
-                </TooltipContent>
-              </Tooltip>
+              {project.link && (
+                <Tooltip>
+                  <TooltipTrigger>
+                    <Link
+                      className="text-foreground/60 hover:text-foreground flex size-6 items-center justify-center transition-colors"
+                      href={project.link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="View project website"
+                    >
+                      <Website />
+                    </Link>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>View Website</p>
+                  </TooltipContent>
+                </Tooltip>
+              )}
               {project.github && (
                 <Tooltip>
                   <TooltipTrigger>
@@ -128,9 +138,15 @@ export function ProjectCard({ project }: ProjectCardProps) {
               {project.technologies.map((technology, index) => (
                 <Tooltip key={index}>
                   <TooltipTrigger>
-                    <div className="size-6 transition-transform duration-200 hover:scale-110 hover:cursor-pointer">
-                      {technology.icon}
-                    </div>
+                    {technology.icon ? (
+                      <div className="size-6 transition-transform duration-200 hover:scale-110 hover:cursor-pointer">
+                        {technology.icon}
+                      </div>
+                    ) : (
+                      <span className="inline-flex items-center rounded-sm border border-border px-2 py-1 text-xs text-foreground/70">
+                        {technology.name}
+                      </span>
+                    )}
                   </TooltipTrigger>
                   <TooltipContent>
                     <p>{technology.name}</p>
@@ -144,10 +160,14 @@ export function ProjectCard({ project }: ProjectCardProps) {
 
       {project.details && (
         <CardFooter className="flex justify-between p-6 pt-0">
-          <div className="flex items-center gap-2 rounded-sm border border-border px-2 py-1 text-xs text-foreground/65">
-            <span className="size-1.5 rounded-full bg-foreground/60" />
-            {project.isWorking ? 'Operational' : 'In progress'}
-          </div>
+          {project.isWorking !== undefined ? (
+            <div className="flex items-center gap-2 rounded-sm border border-border px-2 py-1 text-xs text-foreground/65">
+              <span className="size-1.5 rounded-full bg-foreground/60" />
+              {project.isWorking ? 'Operational' : 'In progress'}
+            </div>
+          ) : (
+            <span />
+          )}
           <Link
             href={project.projectDetailsPageSlug}
             className="text-foreground/65 hover:text-foreground flex items-center gap-2 text-sm underline-offset-4 transition-colors hover:underline"

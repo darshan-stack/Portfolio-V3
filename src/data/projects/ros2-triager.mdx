@@ -1,0 +1,27 @@
+---
+title: 'ROS2 Triager - Runtime Diagnostics & Regression Tooling'
+description: 'A CLI for diagnosing ROS 2 communication, node/driver, timing, and configuration issues, with Git-based regression checks.'
+technologies: ['ROS 2', 'Python', 'Git', 'Diagnostics', 'Regression Testing']
+github: 'https://github.com/darshan-stack/ros2-triager'
+timeline: '2023–Present'
+featured: false
+challenges:
+  - Distinguishing communication mismatches from node, driver, and timing failures
+  - Detecting regressions after configuration or software updates
+learnings:
+  - Compare runtime behavior against recorded system baselines
+  - Turn diagnostic evidence into structured root-cause reports
+isPublished: true
+---
+
+## Problem
+
+Distributed ROS 2 systems can fail because of mismatched communication interfaces, node or driver faults, or inconsistent timing and configuration. These issues can be difficult to triage across a deployed system.
+
+## Approach
+
+ROS2 Triager is a command-line diagnostics tool for surfacing communication-interface mismatches, node/driver-level failures, and timing or configuration inconsistencies. Its Git-integrated regression runner snapshots system baselines and flags failures after updates. It also produces structured root-cause-analysis reports using Fishbone/DFMEA-style framing with inline fix suggestions.
+
+## Project
+
+The resume lists ROS2 Triager as an ongoing project from 2023 to the present. [View the GitHub repository](https://github.com/darshan-stack/ros2-triager).

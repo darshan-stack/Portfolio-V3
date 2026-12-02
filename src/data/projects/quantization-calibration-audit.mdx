@@ -1,0 +1,26 @@
+---
+title: 'Quantization Calibration Audit'
+description: 'A slice-level regression audit for comparing FP32 and INT8 edge-perception models across difficult operating conditions.'
+technologies: ['Python', 'PyTorch', 'ONNX Runtime', 'OpenCV', 'rosbag']
+timeline: '2026'
+featured: false
+challenges:
+  - Finding accuracy regressions hidden by a single aggregate metric
+  - Connecting calibration coverage to model behavior across input conditions
+learnings:
+  - Evaluate by relevant data slices as well as aggregate scores
+  - Preserve dataset splits and uncertainty estimates for reproducible comparisons
+isPublished: true
+---
+
+## Problem
+
+A quantized detector may perform acceptably on average while degrading on specific conditions such as low brightness, motion blur, long range, or particular classes. Aggregate mAP alone can hide these regressions.
+
+## Approach
+
+The audit tool compares FP32 and INT8 detectors using PyTorch and ONNX Runtime. It stratifies evaluation by brightness, motion blur, range, and class, then reports per-slice precision and recall alongside confidence drift, model size, latency, and peak memory. Calibration-coverage analysis and regression gates flag slices that may need recalibration or sensitive layers retained in floating point.
+
+## Validation
+
+The resume describes frozen dataset splits, bootstrap confidence intervals, and OpenCV/rosbag input pipelines as reproducibility measures. It does not give model-specific score, latency, or memory results, so no performance improvement is claimed here.
