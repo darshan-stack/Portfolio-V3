@@ -106,8 +106,8 @@ export const heroConfig = {
 // Social Links Configuration
 export const socialLinks = [
   {
-    name: 'Medium',
-    href: 'https://medium.com/@darshanmistaridz',
+    name: 'X',
+    href: 'https://x.com/Darshan____DZ',
     icon: <X />,
   },
   {
@@ -116,13 +116,13 @@ export const socialLinks = [
     icon: <LinkedIn />,
   },
   {
-    name: 'Github',
-    href: 'https://github.com/darshanxdevs',
+    name: 'GitHub',
+    href: 'https://github.com/darshan-stack',
     icon: <Github />,
   },
   {
     name: 'Email',
-    href: 'mailto:darshanmistaridz@gmail.com',
+    href: 'mailto:darshanmistari14@gmail.com',
     icon: <Mail />,
   },
 ];
