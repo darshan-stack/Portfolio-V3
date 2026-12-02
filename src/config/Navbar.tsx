@@ -23,5 +23,9 @@ export const navbarConfig = {
       label: 'Projects',
       href: '/projects',
     },
+    {
+      label: 'Chess',
+      href: '/chess',
+    },
   ] as NavItem[],
 };
