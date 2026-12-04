@@ -35,8 +35,8 @@ const projects: ResearchProject[] = [
     status: 'Research / development',
     tags: ['LiDAR', '2.5D Mapping', 'Robotics', 'Perception'],
     github: 'https://github.com/darshan-stack/DRDO',
-    architectureImage: '/projects/auto-r-architecture.svg',
-    architectureAlt: 'Auto-R ROS 2 simulation architecture as a representative robotics workflow',
+    architectureImage: '/projects/drdo-lidar-architecture.svg',
+    architectureAlt: 'Conceptual adaptive-resolution LiDAR mapping pipeline from point cloud to 2.5D map',
   },
 ];
 
