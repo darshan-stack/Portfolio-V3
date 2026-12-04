@@ -1,7 +1,7 @@
 import Image from 'next/image';
 
 const skills = [
-  { name: 'C++', path: '/skills/cpp.svg' },
+  { name: 'C++' },
   { name: 'Python', path: '/skills/python.svg' },
   { name: 'ROS 2', path: '/skills/ros.svg' },
   { name: 'PyTorch', path: '/skills/pytorch.svg' },
@@ -12,7 +12,7 @@ const skills = [
 
 export const mySkills = skills.map((skill) => (
   <span key={skill.name} className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-1.5 text-sm">
-    {skill.path && <Image src={skill.path} alt="" width={20} height={20} />}
+    {'path' in skill && skill.path && <Image src={skill.path} alt="" width={20} height={20} />}
     {skill.name}
   </span>
 ));
