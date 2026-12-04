@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="520" viewBox="0 0 1200 520" role="img" aria-labelledby="title desc">
+  <title id="title">Auto-R lunar rover autonomy architecture</title>
+  <desc id="desc">Simulation sensors feed ROS 2 sensor topics, SLAM Toolbox and Nav2, with frontier exploration and hazard perception producing rover commands and telemetry alerts.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#8b8b8b"/></marker>
+    <style>
+      .box{fill:#171717;stroke:#737373;stroke-width:2;rx:16}.head{fill:#fff;font:600 22px Arial,sans-serif}.body{fill:#c9c9c9;font:16px Arial,sans-serif}.label{fill:#a3a3a3;font:14px Arial,sans-serif}.arrow{stroke:#8b8b8b;stroke-width:3;fill:none;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect width="1200" height="520" fill="#0b0b0b" rx="20"/>
+  <text x="60" y="55" class="head" font-size="28">Auto-R · ROS 2 autonomy architecture</text>
+  <rect class="box" x="55" y="135" width="205" height="150"/>
+  <text class="head" x="157" y="180" text-anchor="middle">Isaac Sim</text>
+  <text class="body" x="157" y="215" text-anchor="middle">Rover + terrain</text>
+  <text class="body" x="157" y="242" text-anchor="middle">LiDAR · camera · IMU</text>
+  <rect class="box" x="335" y="135" width="205" height="150"/>
+  <text class="head" x="437" y="180" text-anchor="middle">ROS 2 Humble</text>
+  <text class="body" x="437" y="215" text-anchor="middle">Sensor topics</text>
+  <text class="body" x="437" y="242" text-anchor="middle">TF · odometry</text>
+  <rect class="box" x="615" y="90" width="225" height="125"/>
+  <text class="head" x="727" y="137" text-anchor="middle">SLAM Toolbox</text>
+  <text class="body" x="727" y="171" text-anchor="middle">Mapping</text>
+  <rect class="box" x="615" y="245" width="225" height="125"/>
+  <text class="head" x="727" y="292" text-anchor="middle">Nav2 + Frontier</text>
+  <text class="body" x="727" y="326" text-anchor="middle">Planning · exploration</text>
+  <rect class="box" x="915" y="135" width="230" height="150"/>
+  <text class="head" x="1030" y="180" text-anchor="middle">Autonomy outputs</text>
+  <text class="body" x="1030" y="215" text-anchor="middle">Velocity commands</text>
+  <text class="body" x="1030" y="242" text-anchor="middle">Hazard alerts · telemetry</text>
+  <path class="arrow" d="M260 210 H325"/><path class="arrow" d="M540 190 H605"/>
+  <path class="arrow" d="M540 235 C570 235 575 307 605 307"/>
+  <path class="arrow" d="M840 152 C880 152 875 190 905 190"/>
+  <path class="arrow" d="M840 307 C880 307 875 245 905 245"/>
+  <text class="label" x="600" y="445" text-anchor="middle">Conceptual system view based on the documented simulation workflow; not a measured performance claim.</text>
+</svg>
