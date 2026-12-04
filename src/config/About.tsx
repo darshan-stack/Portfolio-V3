@@ -1,35 +1,23 @@
 import Image from 'next/image';
 
 const skills = [
+  { name: 'C++', path: '/skills/cpp.svg' },
   { name: 'Python', path: '/skills/python.svg' },
+  { name: 'ROS 2', path: '/skills/ros.svg' },
   { name: 'PyTorch', path: '/skills/pytorch.svg' },
-  { name: 'TensorFlow', path: '/skills/tensorflow.svg' },
-  { name: 'Hugging Face', path: '/skills/huggingface.svg' },
-  { name: 'React', path: '/skills/react.svg' },
-  { name: 'Next.js', path: '/skills/nextjs.svg' },
-  { name: 'TypeScript', path: '/skills/typescript.svg' },
-  { name: 'JavaScript', path: '/skills/javascript.svg' },
-  { name: 'Node.js', path: '/skills/nodejs.svg' },
+  { name: 'OpenCV', path: '/skills/opencv.svg' },
   { name: 'Docker', path: '/skills/docker.svg' },
-  { name: 'Kubernetes', path: '/skills/kubernetes.svg' },
-  { name: 'AWS', path: '/skills/aws.svg' },
-  { name: 'MongoDB', path: '/skills/mongodb.svg' },
   { name: 'PostgreSQL', path: '/skills/postgresql.svg' },
-  { name: 'Prisma', path: '/skills/prisma.svg' },
-  { name: 'Bun', path: '/skills/bun.svg' },
 ];
 
-export const mySkills = skills.map(skill => (
-  <Image 
-    key={skill.name.toLowerCase()} 
-    src={skill.path} 
-    alt={skill.name} 
-    width={32} 
-    height={32} 
-  />
+export const mySkills = skills.map((skill) => (
+  <span key={skill.name} className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-1.5 text-sm">
+    {skill.path && <Image src={skill.path} alt="" width={20} height={20} />}
+    {skill.name}
+  </span>
 ));
 
 export const about = {
-  name: 'Darshan',
-  description: `I'm a Machine Learning and Robotics Developer specializing in AI research, computer vision, and autonomous systems. I build intelligent solutions for real-world problems.`,
+  name: 'Darshan Mistari',
+  description: "I'm an Electronics and Telecommunication engineering student focused on Robotics AI and Physical AI. I work across robot perception, autonomous navigation, simulation, computer vision and GPU-aware inference. My goal is to build reliable intelligent systems that connect software with the physical world.",
 };
