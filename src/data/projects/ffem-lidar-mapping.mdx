@@ -65,6 +65,20 @@ python scripts/benchmark_replay.py \
 
 The JSON reports P50/P95 total and map latency, active-cell count, topology changes and moving-point counts. It is a replay-level algorithm comparison, **not live ROS 2/CARLA throughput**. It does not itself measure whole-process GPU memory.
 
+## Capture live ROS 2 runtime metrics
+
+When the integrated mapper is running, capture the metrics topic after a warm-up period:
+
+```bash
+python scripts/benchmark_live_ros.py \
+  --topic /ffem_mapper/metrics \
+  --warmup 10 \
+  --duration 60 \
+  --output outputs/live_ros_benchmark.json
+```
+
+This collects per-frame total/map latency, active cells, topology changes, point counts, tracks and planning-feedback changes from the live ROS 2 node. It is runtime telemetry, not semantic accuracy or a guaranteed sensor FPS measurement. The JSON should be published with the simulator/sensor version, launch parameters, checkpoint hash and hardware details.
+
 ## Formal perception evaluation
 
 A held-out SemanticPOSS evaluator is available:
@@ -81,7 +95,7 @@ The example sequence IDs must be replaced if they overlap with training or model
 
 ## Live ROS 2 / CARLA path
 
-The repository also documents an integrated ROS 2 / CARLA workflow and a local browser dashboard that subscribes to live mapper topics. It requires a compatible CARLA server, official ROS bridge, ROS 2 and the model runtime. The browser dashboard is local, not a publicly hosted web demo. See the [full-stack guide](https://github.com/darshan-stack/DRDO/blob/main/docs/FINAL_STACK.md).
+The repository also documents an integrated ROS 2 / CARLA workflow and a local browser dashboard that subscribes to live mapper topics. It requires a compatible CARLA server, official ROS bridge, ROS 2 and the model runtime. The browser dashboard is local, not a publicly hosted web demo. See the [full-stack guide](https://github.com/darshan-stack/DRDO/blob/main/docs/FINAL_STACK.md) and the [Demo and Reproducible Benchmark Guide](https://github.com/darshan-stack/DRDO/blob/main/docs/DEMO_AND_BENCHMARKS.md).
 
 The optional CARLA path follower is a simulator demonstration controller, not a safety-rated controller.
 
@@ -89,6 +103,7 @@ The optional CARLA path follower is a simulator demonstration controller, not a 
 
 - **Code and evaluation harnesses:** present in the repository.
 - **Synthetic replay:** runnable using the documented command.
+- **Live ROS 2 runtime telemetry:** capture script added; a real simulator/sensor run and JSON output are still needed.
 - **Formal SemanticPOSS held-out metrics:** pending a verified dataset split and completed run.
 - **Live CARLA benchmark and public demo video:** not published in this case study.
 - **Measured performance claims:** intentionally omitted until raw JSON outputs are reviewed.
