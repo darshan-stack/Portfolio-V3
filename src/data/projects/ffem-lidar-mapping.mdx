@@ -1,0 +1,96 @@
+---
+title: 'FFEM - Feedback-Foveated Elevation Mapping'
+description: 'A research prototype for adaptive variable-resolution 2.5D LiDAR mapping, dynamic-environment perception and risk-aware local planning.'
+image: '/projects/drdo-lidar-architecture.svg'
+technologies: ['Python', 'ROS 2', 'PyTorch', 'LiDAR', 'Rerun', 'CARLA']
+github: 'https://github.com/darshan-stack/DRDO'
+live: ''
+status: 'in-progress'
+featured: true
+challenges:
+  - Maintaining a useful 2.5D map while adapting spatial detail to local scene complexity
+  - Separating a reproducible synthetic replay benchmark from live simulator and sensor measurements
+  - Keeping formal perception metrics tied to held-out dataset evaluation
+learnings:
+  - A fixed-resolution baseline is necessary for a fair adaptive-map comparison
+  - Accuracy, runtime, map size and dynamic-scene behavior need separate measurements
+  - A demo recording must identify whether its source is synthetic replay, simulator or physical sensor
+isPublished: true
+---
+
+## Project overview
+
+Feedback-Foveated Elevation Mapping (FFEM) is a research prototype for adaptive variable-resolution 2.5D LiDAR mapping in dynamic environments. The intended system combines LiDAR perception, elevation mapping, adaptive spatial refinement, dynamic-object cues and risk-aware local planning.
+
+The repository includes a deterministic replay pipeline, a Rerun visualization path, a replay benchmark script, a held-out SemanticPOSS evaluator and a ROS 2 / CARLA integration path. The CARLA server, ROS 2 bridge, dataset and model runtime are external dependencies.
+
+## Architecture
+
+![FFEM adaptive 2.5D LiDAR mapping concept: sensor input, preprocessing, adaptive resolution, map and downstream consumers](/projects/drdo-lidar-architecture.svg)
+
+## Run the reproducible replay
+
+From the [DRDO repository](https://github.com/darshan-stack/DRDO), create a virtual environment and run the headless smoke test:
+
+```bash
+git clone https://github.com/darshan-stack/DRDO.git
+cd DRDO
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e ".[dev]"
+python scripts/run_replay.py --frames 100 --no-rerun
+python -m pytest tests/unit -q
+```
+
+For a visual recording, install the optional visualization dependency and create a Rerun recording:
+
+```bash
+python -m pip install -e ".[visual]"
+python scripts/run_replay.py --frames 300 --open3d --recording outputs/ffem_demo.rrd
+```
+
+This recording is generated from deterministic synthetic input. It should be captioned as a **synthetic replay**, not a live CARLA or physical-LiDAR demo.
+
+## Reproducible benchmark
+
+The repository includes a script that compares fixed fine, fixed coarse and adaptive FFEM mapping modes on the same deterministic generated replay:
+
+```bash
+python scripts/benchmark_replay.py \
+  --backend auto \
+  --checkpoint models/checkpoints/semanticposs_range_model.pt \
+  --frames 300 \
+  --output outputs/replay_benchmark.json
+```
+
+The JSON reports P50/P95 total and map latency, active-cell count, topology changes and moving-point counts. It is a replay-level algorithm comparison, **not live ROS 2/CARLA throughput**. It does not itself measure whole-process GPU memory.
+
+## Formal perception evaluation
+
+A held-out SemanticPOSS evaluator is available:
+
+```bash
+python scripts/evaluate_segmentation.py \
+  --data-root /absolute/path/to/SemanticPOSS \
+  --sequences 08 09 \
+  --checkpoint models/checkpoints/semanticposs_range_model.pt \
+  --output outputs/semanticposs_eval.json
+```
+
+The example sequence IDs must be replaced if they overlap with training or model selection. Publish mean IoU, per-class IoU, precision, recall and overall accuracy only after the dataset split has been checked and the evaluator has actually run.
+
+## Live ROS 2 / CARLA path
+
+The repository also documents an integrated ROS 2 / CARLA workflow and a local browser dashboard that subscribes to live mapper topics. It requires a compatible CARLA server, official ROS bridge, ROS 2 and the model runtime. The browser dashboard is local, not a publicly hosted web demo. See the [full-stack guide](https://github.com/darshan-stack/DRDO/blob/main/docs/FINAL_STACK.md).
+
+The optional CARLA path follower is a simulator demonstration controller, not a safety-rated controller.
+
+## Current evidence status
+
+- **Code and evaluation harnesses:** present in the repository.
+- **Synthetic replay:** runnable using the documented command.
+- **Formal SemanticPOSS held-out metrics:** pending a verified dataset split and completed run.
+- **Live CARLA benchmark and public demo video:** not published in this case study.
+- **Measured performance claims:** intentionally omitted until raw JSON outputs are reviewed.
+
+For exact setup steps, benchmark interpretation and the evidence checklist, see the [Demo and Reproducible Benchmark Guide](https://github.com/darshan-stack/DRDO/blob/main/docs/DEMO_AND_BENCHMARKS.md).
