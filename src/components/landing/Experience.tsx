@@ -1,4 +1,4 @@
-import { type Experience, experiences } from '@/config/Experience';
+import { experiences } from '@/config/Experience';
 import { Link } from 'next-view-transitions';
 import React from 'react';
 
@@ -8,11 +8,13 @@ import { ExperienceCard } from '../experience/ExperienceCard';
 import { Button } from '../ui/button';
 
 export default function Experience() {
+  if (experiences.length === 0) return null;
+
   return (
     <Container className="mt-20">
       <SectionHeading subHeading="Work" heading="Experience" />
       <div className="mt-4 flex flex-col gap-8">
-        {experiences.slice(0, 1).map((experience: Experience) => (
+        {experiences.slice(0, 1).map((experience) => (
           <ExperienceCard key={experience.company} experience={experience} />
         ))}
       </div>
