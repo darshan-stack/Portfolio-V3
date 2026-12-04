@@ -3,6 +3,7 @@ import Blog from '@/components/landing/Blog';
 import CTA from '@/components/landing/CTA';
 import CategorizedSkills from '@/components/landing/CategorizedSkills';
 import Experience from '@/components/landing/Experience';
+import EngineeringHighlights from '@/components/landing/EngineeringHighlights';
 import Github from '@/components/landing/Github';
 import Hero from '@/components/landing/Hero';
 import Journey from '@/components/landing/Journey';
@@ -18,6 +19,7 @@ export default function Page() {
       <Hero />
 
       <div className="home-sections">
+        <EngineeringHighlights />
         <Experience />
         <Work />
         <ResearchProjects />

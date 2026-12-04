@@ -25,6 +25,12 @@ A rover exploring unfamiliar terrain needs to build a map, select new areas to v
 
 Auto-R combines ROS 2 Humble packages for frontier-based exploration, SLAM Toolbox mapping, and Nav2 path planning. The repository also documents an Isaac Sim rover workflow, sensor processing, hazard detection, telemetry, and alert delivery using OpenCV.
 
+## System architecture
+
+![Auto-R ROS 2 autonomy architecture: simulator sensors, ROS 2 topics, SLAM, Nav2 and autonomy outputs](/projects/auto-r-architecture.svg)
+
+The diagram is a high-level view of the documented simulation workflow. It describes system responsibilities, not a claim that every connection has been validated in a physical rover.
+
 ## Outcome and validation
 
 The result is a simulation-oriented autonomy workflow spanning mapping, exploration, navigation, and hazard alerts. The public repository does not document a labeled evaluation set or detector precision, recall, or mAP results. Its 95% figure refers to a self-assessed implementation-completeness checklist, not 95% detection accuracy, so no accuracy claim is made here. [Project repository](https://github.com/darshan-stack/Auto-R).
