@@ -35,9 +35,9 @@ interface TechBadgeProps {
 
 function TechBadge({ name, icon }: TechBadgeProps) {
   return (
-    <div className="inline-flex items-center gap-2 border border-border rounded-md px-3 py-2 hover:bg-foreground/5 transition-colors">
+    <div className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 transition-colors hover:bg-foreground/5">
       <div className="h-5 w-5 flex-shrink-0">{icon}</div>
-      <span className="text-sm font-mono font-medium">{name}</span>
+      <span className="font-mono text-sm font-medium">{name}</span>
     </div>
   );
 }
@@ -45,58 +45,52 @@ function TechBadge({ name, icon }: TechBadgeProps) {
 export default function Technologies() {
   const technologies = {
     'Core Languages': [
+      { name: 'C++', icon: <span className="font-bold">C++</span> },
       { name: 'Python', icon: <Python /> },
-      { name: 'TypeScript', icon: <TypeScript /> },
-      { name: 'JavaScript', icon: <JavaScript /> },
+      { name: 'CUDA', icon: <span className="font-bold">CUDA</span> },
     ],
-    'Machine Learning': [
+    'Robotics & Simulation': [
+      { name: 'ROS 2', icon: <ROS /> },
+      { name: 'Gazebo', icon: <Gazebo /> },
+      { name: 'Computer Vision / OpenCV', icon: <OpenCV /> },
+    ],
+    'AI & GPU Inference': [
       { name: 'PyTorch', icon: <PyTorch /> },
       { name: 'TensorFlow', icon: <TensorFlow /> },
-      { name: 'scikit-learn', icon: <ScikitLearn /> },
       { name: 'Hugging Face', icon: <HuggingFace /> },
-      { name: 'OpenCV', icon: <OpenCV /> },
       { name: 'NumPy', icon: <NumPy /> },
       { name: 'Pandas', icon: <Pandas /> },
     ],
-    'Robotics & Simulation': [
-      { name: 'ROS', icon: <ROS /> },
-      { name: 'Gazebo', icon: <Gazebo /> },
-    ],
-    'Web Frameworks': [
+    'Software & Web': [
+      { name: 'TypeScript', icon: <TypeScript /> },
       { name: 'Next.js', icon: <NextJs /> },
       { name: 'React', icon: <ReactIcon /> },
       { name: 'Node.js', icon: <NodeJs /> },
     ],
-    'Tools & Backend': [
-      { name: 'Bun', icon: <Bun /> },
-      { name: 'PostgreSQL', icon: <PostgreSQL /> },
-      { name: 'Prisma', icon: <Prisma /> },
-      { name: 'MongoDB', icon: <MongoDB /> },
-      { name: 'Tailwind CSS', icon: <TailwindCss /> },
-      { name: 'Figma', icon: <Figma /> },
+    'Infrastructure & Tools': [
       { name: 'Docker', icon: <Docker /> },
-    ],
-    'Cloud & Deployment': [
+      { name: 'PostgreSQL', icon: <PostgreSQL /> },
+      { name: 'MongoDB', icon: <MongoDB /> },
+      { name: 'Prisma', icon: <Prisma /> },
       { name: 'AWS', icon: <AWSIcon /> },
       { name: 'Google Cloud', icon: <GoogleCloud /> },
       { name: 'Vercel', icon: <Vercel /> },
       { name: 'Postman', icon: <Postman /> },
+      { name: 'Figma', icon: <Figma /> },
+      { name: 'Tailwind CSS', icon: <TailwindCss /> },
+      { name: 'Bun', icon: <Bun /> },
     ],
   };
 
   return (
     <Container className="mt-20">
-      <SectionHeading subHeading="Stack" heading="Technologies & Tools" />
+      <SectionHeading subHeading="Engineering Stack" heading="Technologies & Tools" />
       <div className="mt-8 space-y-10">
         {Object.entries(technologies).map(([category, tools]) => (
           <div key={category}>
-            <h3 className="text-sm font-mono font-bold uppercase tracking-wider mb-4 text-foreground/50">
-              {category}
-            </h3>
+            <h3 className="mb-4 font-mono text-sm font-bold uppercase tracking-wider text-foreground/50">{category}</h3>
             <div className="flex flex-wrap gap-3">
-              {tools.map((tech) => (
-                <TechBadge key={tech.name} name={tech.name} icon={tech.icon} />
-              ))}
+              {tools.map((tech) => <TechBadge key={tech.name} name={tech.name} icon={tech.icon} />)}
             </div>
           </div>
         ))}
