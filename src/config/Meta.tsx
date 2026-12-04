@@ -9,166 +9,97 @@ export interface PageMeta {
   twitterCard?: 'summary' | 'summary_large_image';
 }
 
-// Base site configuration
 export const siteConfig = {
   name: heroConfig.name,
-  title: 'Sleek Portfolio',
-  description: 'Sleek Portfolio Template by @Ramxcodes',
-  url: process.env.NEXT_PUBLIC_URL || 'http://localhost:3000',
+  title: 'Eye of God | Robotics & Physical AI',
+  description: 'Darshan Mistari — Robotics AI, Physical AI, autonomous systems and GPU computing.',
+  url: process.env.NEXT_PUBLIC_URL || 'https://eye-of-god-1405.vercel.app',
   ogImage: '/meta/opengraph-image.png',
   author: {
     name: about.name,
     twitter: '@darshanmistaridz',
-    github: 'darshanxdevs',
+    github: 'darshan-stack',
     linkedin: 'darshanxdevs',
-    email: 'darshanmistaridz@gmail.com',
+    email: 'darshanmistari14@gmail.com',
   },
   keywords: [
-    'portfolio',
-    'developer',
-    'full-stack',
-    'react',
-    'nextjs',
-    'typescript',
-    'web development',
-    heroConfig.name.toLowerCase(),
+    'Darshan Mistari',
+    'Robotics AI Engineer',
+    'Physical AI',
+    'ROS 2',
+    'Autonomous Systems',
+    'GPU Computing',
+    'Computer Vision',
+    'CUDA',
+    'Robotics Portfolio',
   ],
 };
 
 export const pageMetadata: Record<string, PageMeta> = {
-  // Home page
   '/': {
-    title: `${heroConfig.name} - ${heroConfig.title}`,
-    description: `${about.description} Explore my projects, experience, and technical expertise.`,
-    keywords: [
-      'portfolio',
-      'developer',
-      'full-stack',
-      'web development',
-      'projects',
-    ],
+    title: 'Darshan Mistari | Robotics AI Engineer & Physical AI',
+    description: 'Engineering intelligent autonomous systems with robotics, computer vision, simulation, GPU computing and edge AI.',
+    keywords: ['Robotics AI Engineer', 'Physical AI', 'ROS 2', 'Autonomous Systems', 'GPU Computing', 'Computer Vision'],
     ogImage: '/meta/hero.png',
     twitterCard: 'summary_large_image',
   },
-
-  // Contact page
   '/contact': {
-    title: 'Contact - Get in Touch',
-    description:
-      "Get in touch with me for collaborations, projects, or opportunities. I'd love to hear from you!",
-    keywords: ['contact', 'hire', 'collaboration', 'freelance', 'developer'],
+    title: 'Contact Darshan Mistari',
+    description: 'Contact Darshan for robotics, Physical AI, GPU computing and engineering collaborations.',
+    keywords: ['contact', 'robotics engineer', 'collaboration'],
     ogImage: '/assets/logo.png',
     twitterCard: 'summary',
   },
-
-  // Work Experience page
   '/work-experience': {
-    title: 'Work Experience - Professional Journey',
-    description:
-      'Explore my professional work experience across different companies and roles in software development.',
-    keywords: [
-      'work experience',
-      'career',
-      'professional',
-      'software developer',
-      'employment history',
-    ],
+    title: 'Experience | Darshan Mistari',
+    description: 'Professional experience and engineering work by Darshan Mistari.',
+    keywords: ['experience', 'robotics', 'machine learning'],
     ogImage: '/meta/work.png',
     twitterCard: 'summary_large_image',
   },
-
-  // Projects page
   '/projects': {
-    title: 'Projects - My Work & Projects Portfolio',
-    description:
-      'Discover my projects and work across different technologies and domains. From web apps to mobile solutions.',
-    keywords: [
-      'projects',
-      'portfolio',
-      'web development',
-      'applications',
-      'software',
-    ],
+    title: 'Engineering Projects | Darshan Mistari',
+    description: 'Robotics, autonomous navigation, GPU inference and engineering systems built by Darshan Mistari.',
+    keywords: ['robotics projects', 'ROS 2', 'autonomous navigation', 'GPU inference'],
     ogImage: '/meta/projects.png',
     twitterCard: 'summary_large_image',
   },
-
-  // Blog page
   '/blog': {
-    title: 'Blog - Thoughts & Tutorials',
-    description:
-      'Read my thoughts, tutorials, and insights on engineering, programming, and web development.',
-    keywords: [
-      'blog',
-      'tutorials',
-      'programming',
-      'web development',
-      'technical writing',
-    ],
+    title: 'Engineering Notes | Darshan Mistari',
+    description: 'Technical writing about robotics, Physical AI, GPU computing and software engineering.',
+    keywords: ['robotics blog', 'Physical AI', 'GPU computing'],
     ogImage: '/meta/blogs.png',
     twitterCard: 'summary_large_image',
   },
-
-  // Resume page
   '/resume': {
-    title: 'Resume - Professional CV',
-    description: `View and download ${heroConfig.name}'s professional resume and CV. Technical skills, experience, and qualifications.`,
-    keywords: [
-      'resume',
-      'cv',
-      'professional',
-      'skills',
-      'qualifications',
-      'download',
-    ],
+    title: 'Resume | Darshan Mistari',
+    description: 'Resume, engineering skills, projects and professional background of Darshan Mistari.',
+    keywords: ['resume', 'robotics engineer', 'AI engineer'],
     ogImage: '/meta/resume.png',
     twitterCard: 'summary',
   },
-
-  // Gears page
   '/gears': {
-    title: 'Gears - My Setup & Tools',
-    description:
-      'Discover the tools, devices, and software I use to get my work done efficiently.',
-    keywords: [
-      'setup',
-      'tools',
-      'devices',
-      'software',
-      'productivity',
-      'development environment',
-    ],
+    title: 'Engineering Setup | Darshan Mistari',
+    description: 'Development tools and engineering setup used for robotics and AI projects.',
+    keywords: ['engineering setup', 'developer tools'],
     ogImage: '/meta/gears.png',
     twitterCard: 'summary_large_image',
   },
-
-  // Setup page
   '/setup': {
-    title: 'Setup Guide - VS Code Configuration',
-    description:
-      'Complete guide to setting up VS Code with my preferred configuration, extensions, and fonts for optimal development.',
-    keywords: [
-      'vscode',
-      'setup',
-      'configuration',
-      'extensions',
-      'development environment',
-      'guide',
-    ],
+    title: 'Developer Setup Guide | Darshan Mistari',
+    description: 'Development environment, tools and configuration notes.',
+    keywords: ['developer setup', 'tools', 'configuration'],
     ogImage: '/meta/setup.png',
     twitterCard: 'summary_large_image',
   },
 };
 
-// Helper function to get metadata for a specific page
 export function getPageMetadata(pathname: string): PageMeta {
   return pageMetadata[pathname] || pageMetadata['/'];
 }
 
-// Helper function to generate complete metadata object for Next.js
 export function generateMetadata(pathname: string) {
   const pageMeta = getPageMetadata(pathname);
-
   return {
     metadataBase: new URL(siteConfig.url),
     title: pageMeta.title,
@@ -182,14 +113,7 @@ export function generateMetadata(pathname: string) {
       title: pageMeta.title,
       description: pageMeta.description,
       siteName: siteConfig.title,
-      images: [
-        {
-          url: pageMeta.ogImage || siteConfig.ogImage,
-          width: 1200,
-          height: 630,
-          alt: pageMeta.title,
-        },
-      ],
+      images: [{ url: pageMeta.ogImage || siteConfig.ogImage, width: 1200, height: 630, alt: pageMeta.title }],
     },
     twitter: {
       card: pageMeta.twitterCard || 'summary_large_image',
@@ -201,16 +125,8 @@ export function generateMetadata(pathname: string) {
     robots: {
       index: true,
       follow: true,
-      googleBot: {
-        index: true,
-        follow: true,
-        'max-video-preview': -1,
-        'max-image-preview': 'large',
-        'max-snippet': -1,
-      },
+      googleBot: { index: true, follow: true, 'max-video-preview': -1, 'max-image-preview': 'large', 'max-snippet': -1 },
     },
-    alternates: {
-      canonical: `${siteConfig.url}${pathname}`,
-    },
+    alternates: { canonical: `${siteConfig.url}${pathname}` },
   };
 }
