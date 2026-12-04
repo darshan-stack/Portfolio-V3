@@ -1,7 +1,6 @@
 'use client';
 
 import { ExternalLink, Github } from 'lucide-react';
-import Image from 'next/image';
 import React from 'react';
 
 import Container from '../common/Container';
@@ -10,128 +9,55 @@ import SectionHeading from '../common/SectionHeading';
 interface ResearchProject {
   title: string;
   description: string;
-  novelty?: string;
-  impact?: string;
+  status: string;
   tags: string[];
-  technologies?: { name: string; icon: string }[];
   github?: string;
-  demo?: string;
 }
 
 const projects: ResearchProject[] = [
   {
-    title: 'Multi-agent LLM Orchestration',
+    title: 'Adaptive Sign-to-Speech Smart Glove',
     description:
-      'A system integrating textual and visual information for enhanced contextual precision in multi-agent workflows.',
-    impact: '60% improvement in contextual accuracy',
-    tags: ['Multi-Agent Systems', 'LLM', 'Retrieval'],
-    technologies: [
-      { name: 'Python', icon: '/skills/python.svg' },
-      { name: 'Hugging Face', icon: '/skills/huggingface.svg' },
-      { name: 'FastAPI', icon: '/skills/fastapi.svg' },
-    ],
-    github: 'https://github.com/satyam/multi-agent-llm',
+      'A software-first gesture communication system concept combining webcam-based recognition, virtual glove input, personalized gesture learning and multilingual speech output.',
+    status: 'Prototype / academic project',
+    tags: ['Computer Vision', 'Gesture Recognition', 'Multimodal ML', 'Accessibility'],
+    github: 'https://github.com/darshan-stack/hand-glove',
   },
   {
-    title: 'Test-Time Compute for Code Generation',
-    novelty: 'Critic-Actor Loop',
+    title: 'Adaptive Variable-Resolution LiDAR Mapping',
     description:
-      'A coding agent that generates an internal Verification Plan and uses a Tree of Thoughts approach to backtrack if unit tests fail.',
-    tags: ['Code Generation', 'Test-Time Compute', 'Tree of Thoughts'],
-    technologies: [
-      { name: 'Python', icon: '/skills/python.svg' },
-      { name: 'PyTorch', icon: '/skills/pytorch.svg' },
-    ],
-    github: 'https://github.com/satyam/test-time-compute',
-    demo: 'https://demo.test-time-compute.ai',
+      'Research direction for 2.5D LiDAR mapping in dynamic environments, focused on representing nearby geometry with higher detail while managing compute and map size.',
+    status: 'Research / development',
+    tags: ['LiDAR', '2.5D Mapping', 'Robotics', 'Perception'],
+    github: 'https://github.com/darshan-stack/DRDO',
   },
 ];
 
 export default function ResearchProjects() {
   return (
     <Container className="mt-20">
-      <SectionHeading subHeading="Novel Work" heading="Research Projects" />
-      <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-4">
-        {projects.map((project, index) => (
-          <div
-            key={index}
-            className="border border-border rounded-lg p-6 hover:bg-foreground/5 transition-colors"
-          >
-            <div className="space-y-3">
+      <SectionHeading subHeading="Research & Experiments" heading="Applied Robotics Research" />
+      <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2">
+        {projects.map((project) => (
+          <article key={project.title} className="rounded-lg border border-border p-6 transition-colors hover:bg-foreground/5">
+            <div className="space-y-4">
               <div>
-                <h3 className="font-bold text-base mb-1.5">{project.title}</h3>
-                {project.novelty && (
-                  <p className="text-xs font-bold mb-2 text-foreground/70">
-                    <span className="text-foreground/50">Novel:</span> {project.novelty}
-                  </p>
-                )}
+                <h3 className="mb-2 text-base font-bold">{project.title}</h3>
+                <p className="text-xs font-semibold uppercase tracking-wider text-foreground/50">{project.status}</p>
               </div>
-
-              <p className="text-sm leading-relaxed text-foreground/70">
-                {project.description}
-              </p>
-
-              {project.impact && (
-                <p className="text-sm font-bold">{project.impact}</p>
-              )}
-
-              <div className="flex flex-wrap gap-1">
-                {project.tags.map((tag, idx) => (
-                  <span
-                    key={idx}
-                    className="text-xs font-bold px-2 py-1 rounded border border-border"
-                  >
-                    {tag}
-                  </span>
+              <p className="text-sm leading-relaxed text-foreground/70">{project.description}</p>
+              <div className="flex flex-wrap gap-2">
+                {project.tags.map((tag) => (
+                  <span key={tag} className="rounded border border-border px-2 py-1 text-xs">{tag}</span>
                 ))}
               </div>
-
-              {project.technologies && project.technologies.length > 0 && (
-                <div className="flex flex-wrap gap-1.5">
-                  {project.technologies.map((tech, idx) => (
-                    <div
-                      key={idx}
-                      className="flex items-center gap-1.5 px-2 py-1 rounded-full border border-border"
-                    >
-                      <Image
-                        src={tech.icon}
-                        alt={tech.name}
-                        width={14}
-                        height={14}
-                        className="flex-shrink-0"
-                      />
-                      <span className="text-[10px] font-mono text-foreground/60">{tech.name}</span>
-                    </div>
-                  ))}
-                </div>
+              {project.github && (
+                <a href={project.github} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded border border-border px-3 py-2 text-xs transition-colors hover:bg-foreground/5">
+                  <Github className="h-3.5 w-3.5" /> Repository <ExternalLink className="h-3 w-3" />
+                </a>
               )}
-
-              <div className="flex gap-2 pt-1">
-                {project.github && (
-                  <a
-                    href={project.github}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-[10px] px-2 py-1 rounded border border-border hover:bg-foreground/5 transition-all flex items-center gap-1"
-                  >
-                    <Github className="w-3 h-3" />
-                    Code
-                  </a>
-                )}
-                {project.demo && (
-                  <a
-                    href={project.demo}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-[10px] px-2 py-1 rounded border border-border hover:bg-foreground/5 transition-all flex items-center gap-1"
-                  >
-                    <ExternalLink className="w-3 h-3" />
-                    Demo
-                  </a>
-                )}
-              </div>
             </div>
-          </div>
+          </article>
         ))}
       </div>
     </Container>
