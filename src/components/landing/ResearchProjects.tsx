@@ -12,7 +12,7 @@ interface ResearchProject {
   description: string;
   status: string;
   tags: string[];
-  github?: string;
+  github: string;
   architectureImage: string;
   architectureAlt: string;
 }
