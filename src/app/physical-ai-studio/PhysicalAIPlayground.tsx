@@ -1,71 +1,201 @@
 "use client";
 
-import { useMemo, useState } from 'react';
-import { Activity, Box, Camera, CircleHelp, Hand, Plus, RotateCcw, Save, Settings2, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from "react";
+import ThreeViewport from "./ThreeViewport";
+import {
+  Box, Circle, Cylinder, Hand, Play, Pause, RotateCcw, Save,
+  Trash2, MousePointer2, Move3D, Grid3X3, Camera, Bot,
+} from "lucide-react";
 
-type ObjectKind = 'cube' | 'sphere' | 'cylinder';
-type SceneObject = { id: number; kind: ObjectKind; color: string; x: number; z: number; size: number };
-const COLORS = ['#f97316', '#38bdf8', '#a78bfa', '#34d399', '#facc15'];
-const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
-
-const project = (x: number, z: number, y = 0) => ({ x: 420 + (x - z) * 58, y: 285 + (x + z) * 29 - y * 62 });
-
-function Arm({ angles, gripper }: { angles: number[]; gripper: number }) {
-  const base = project(0, 0, 0.25);
-  const shoulder = project(0, 0, 0.95);
-  const a = (angles[1] * Math.PI) / 180;
-  const b = ((angles[1] + angles[2]) * Math.PI) / 180;
-  const c = ((angles[1] + angles[2] + angles[3]) * Math.PI) / 180;
-  const p1 = { x: shoulder.x + Math.sin(a) * 0.95 * 62, y: shoulder.y - Math.cos(a) * 0.95 * 62 };
-  const p2 = { x: p1.x + Math.sin(b) * 0.72 * 62, y: p1.y - Math.cos(b) * 0.72 * 62 };
-  const p3 = { x: p2.x + Math.sin(c) * 0.42 * 62, y: p2.y - Math.cos(c) * 0.42 * 62 };
-  const spread = (gripper / 100) * 14;
-  return <g transform={`rotate(${angles[0]} ${base.x} ${base.y})`}>
-    <ellipse cx={base.x} cy={base.y + 9} rx="28" ry="12" fill="#0f172a" opacity=".8"/>
-    <rect x={base.x - 26} y={base.y - 18} width="52" height="30" rx="7" fill="#334155" stroke="#94a3b8"/>
-    <path d={`M ${shoulder.x} ${shoulder.y} L ${p1.x} ${p1.y} L ${p2.x} ${p2.y} L ${p3.x} ${p3.y}`} fill="none" stroke="#cbd5e1" strokeWidth="17" strokeLinecap="round" strokeLinejoin="round"/>
-    <path d={`M ${shoulder.x} ${shoulder.y} L ${p1.x} ${p1.y} L ${p2.x} ${p2.y} L ${p3.x} ${p3.y}`} fill="none" stroke="#64748b" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round"/>
-    {[shoulder,p1,p2,p3].map((p,i)=><circle key={i} cx={p.x} cy={p.y} r={i===0?12:9} fill="#f97316" stroke="#fed7aa" strokeWidth="2"/>)}
-    <path d={`M ${p3.x} ${p3.y} l -8 ${-15-spread/2} l -5 -2 M ${p3.x} ${p3.y} l 8 ${-15-spread/2} l 5 -2`} stroke="#f97316" strokeWidth="5" strokeLinecap="round" fill="none"/>
-  </g>;
-}
-
-function ObjectShape({ item, selected, onSelect }: { item: SceneObject; selected: boolean; onSelect: () => void }) {
-  const p = project(item.x,item.z,item.kind==='sphere'?item.size*.5:0);
-  const s = item.size * 35;
-  if(item.kind==='sphere') return <g onClick={onSelect} className="cursor-pointer"><circle cx={p.x} cy={p.y-s*.2} r={s*.48} fill={item.color} stroke={selected?'white':'#0f172a'} strokeWidth={selected?3:1}/><ellipse cx={p.x} cy={p.y+s*.2} rx={s*.45} ry={s*.18} fill="#0f172a" opacity=".25"/></g>;
-  if(item.kind==='cylinder') return <g onClick={onSelect} className="cursor-pointer"><ellipse cx={p.x} cy={p.y-s*.15} rx={s*.45} ry={s*.22} fill={item.color} stroke={selected?'white':'#0f172a'} strokeWidth={selected?3:1}/><path d={`M ${p.x-s*.45} ${p.y-s*.15} v ${s*.65} q ${s*.45} ${s*.28} ${s*.9} 0 v ${-s*.65}`} fill={item.color} stroke={selected?'white':'#0f172a'} strokeWidth={selected?3:1}/><ellipse cx={p.x} cy={p.y+s*.5} rx={s*.45} ry={s*.22} fill="#0f172a" opacity=".16"/></g>;
-  return <g onClick={onSelect} className="cursor-pointer"><path d={`M ${p.x} ${p.y-s*.55} l ${s*.48} ${-s*.25} l ${s*.48} ${s*.25} l ${-s*.48} ${s*.25} z`} fill={item.color} stroke={selected?'white':'#0f172a'} strokeWidth={selected?3:1}/><path d={`M ${p.x-s*.48} ${p.y-s*.3} v ${s*.6} l ${s*.48} ${s*.25} v ${-s*.6} z`} fill={item.color} opacity=".8"/><path d={`M ${p.x} ${p.y+s*.55} l ${s*.48} ${-s*.25} v ${-s*.6} l ${-s*.48} ${s*.25} z`} fill="#0f172a" opacity=".22"/></g>;
-}
+type Kind = "cube" | "sphere" | "cylinder";
+type SceneObject = { id: number; name: string; kind: Kind; x: number; y: number; z: number; size: number; color: string };
+type V3 = { x: number; y: number; z: number };
+const palette = ["#f97316", "#38bdf8", "#a78bfa", "#34d399", "#facc15"];
+const initial: SceneObject[] = [
+  { id: 1, name: "Orange Cube", kind: "cube", x: 1.6, y: 0.5, z: 0.6, size: 1, color: "#f97316" },
+  { id: 2, name: "Blue Cube", kind: "cube", x: -1.4, y: 0.5, z: -1.1, size: 1, color: "#38bdf8" },
+  { id: 3, name: "Cylinder", kind: "cylinder", x: 2.1, y: 0.55, z: -1.5, size: 1.1, color: "#a78bfa" },
+];
+const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 export default function PhysicalAIPlayground() {
-  const [objects,setObjects] = useState<SceneObject[]>([
-    {id:1,kind:'cube',color:'#f97316',x:1.8,z:.4,size:.65},
-    {id:2,kind:'cube',color:'#38bdf8',x:2.7,z:-.5,size:.62},
-    {id:3,kind:'cylinder',color:'#a78bfa',x:1.9,z:-1.3,size:.65},
-  ]);
-  const [selectedId,setSelectedId] = useState<number|null>(1);
-  const [angles,setAngles] = useState([0,28,-52,24]);
-  const [gripper,setGripper] = useState(70);
-  const [nextId,setNextId] = useState(4);
-  const [notice,setNotice] = useState('Workspace ready · browser kinematic preview');
-  const selected = objects.find(o=>o.id===selectedId) ?? null;
-  const names=['Base','Shoulder','Elbow','Wrist'];
-  const addObject=(kind:ObjectKind)=>{const item={id:nextId,kind,color:COLORS[(nextId-1)%COLORS.length],x:1.5,z:1.1,size:.65};setObjects(p=>[...p,item]);setSelectedId(nextId);setNextId(v=>v+1);setNotice(`${kind} added`);};
-  const patchSelected=(patch:Partial<SceneObject>)=>{if(selectedId!==null)setObjects(p=>p.map(o=>o.id===selectedId?{...o,...patch}:o));};
-  const removeSelected=()=>{if(selectedId!==null)setObjects(p=>p.filter(o=>o.id!==selectedId));setSelectedId(null);setNotice('Object removed');};
-  const reset=()=>{setObjects([{id:1,kind:'cube',color:'#f97316',x:1.8,z:.4,size:.65},{id:2,kind:'cube',color:'#38bdf8',x:2.7,z:-.5,size:.62},{id:3,kind:'cylinder',color:'#a78bfa',x:1.9,z:-1.3,size:.65}]);setSelectedId(1);setNextId(4);setAngles([0,28,-52,24]);setGripper(70);setNotice('Scene reset');};
-  const exportScene=()=>{const content={schema:'physical-ai-studio-scene/v1',createdAt:new Date().toISOString(),robot:{model:'educational-4-axis-arm',jointAngles:angles,gripper},objects};const url=URL.createObjectURL(new Blob([JSON.stringify(content,null,2)],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download='physical-ai-scene.json';link.click();URL.revokeObjectURL(url);setNotice('Scene JSON exported');};
-  const fields=useMemo(()=>angles.map((v,i)=><label key={names[i]} className="block"><span className="mb-1 flex justify-between text-xs text-slate-400"><span>{names[i]}</span><span className="font-mono text-slate-200">{Math.round(v)}°</span></span><input aria-label={`${names[i]} joint angle`} type="range" min={i===0?-180:-120} max={i===0?180:120} value={v} onChange={e=>setAngles(p=>p.map((old,j)=>j===i?Number(e.target.value):old))} className="w-full accent-orange-400"/></label>),[angles]);
-  const rotate = <g opacity=".22"><ellipse cx="420" cy="287" rx="205" ry="95" fill="none" stroke="#94a3b8" strokeDasharray="4 7"/><path d="M215 287 Q420 170 625 287 Q420 404 215 287" fill="none" stroke="#94a3b8" strokeDasharray="4 7"/></g>;
-  return <main className="mx-auto w-full max-w-[1500px] px-3 py-6 text-slate-100 sm:px-6">
-    <section className="mb-5 flex flex-wrap items-end justify-between gap-4"><div><div className="flex items-center gap-2 text-[10px] uppercase tracking-[.25em] text-orange-400"><span className="h-2 w-2 rounded-full bg-emerald-400"/>Physical AI / Browser Lab</div><h1 className="mt-2 text-4xl sm:text-5xl">Studio<span className="text-slate-500">.</span></h1><p className="mt-2 max-w-2xl text-sm text-slate-400">A simple robotics workbench. Add objects, pose the virtual arm and explore a tabletop scene.</p></div><div className="flex flex-wrap gap-2"><button onClick={exportScene} className="flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-xs hover:bg-slate-800"><Save size={14}/>Export scene</button><button onClick={reset} className="flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-xs hover:bg-slate-800"><RotateCcw size={14}/>Reset</button></div></section>
-    <section className="grid gap-3 xl:grid-cols-[190px_minmax(0,1fr)_270px]">
-      <aside className="space-y-3 rounded-xl border border-slate-800 bg-slate-900/80 p-3"><div className="flex items-center gap-2 text-xs font-semibold"><Plus size={15} className="text-orange-400"/>Add to scene</div><p className="text-[10px] text-slate-500">OBJECTS</p>{(['cube','sphere','cylinder'] as ObjectKind[]).map(kind=><button key={kind} onClick={()=>addObject(kind)} className="flex w-full items-center gap-2 rounded-lg border border-slate-800 px-3 py-2.5 text-left text-xs capitalize hover:border-orange-400/50 hover:bg-slate-800"><Box size={14} className="text-slate-400"/>{kind}<Plus size={13} className="ml-auto text-slate-500"/></button>)}<div className="border-t border-slate-800 pt-3"><p className="mb-2 text-[10px] text-slate-500">ROBOT</p><div className="rounded-lg border border-orange-400/30 bg-orange-400/5 p-3"><div className="text-xs font-medium">4-axis arm</div><div className="mt-1 text-[10px] text-slate-500">Educational kinematic model</div><span className="mt-2 inline-block rounded bg-emerald-400/10 px-2 py-1 text-[9px] text-emerald-300">In scene</span></div></div><div className="rounded-lg bg-slate-950/70 p-3 text-[10px] leading-5 text-slate-500">Select an object to edit its colour, size and position in the inspector.</div></aside>
-      <section className="overflow-hidden rounded-xl border border-slate-800 bg-slate-950"><div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 px-4 py-3"><div className="flex items-center gap-2 text-xs"><Activity size={14} className="text-emerald-400"/><span>Scene viewport</span><span className="rounded bg-slate-800 px-2 py-0.5 text-[9px] text-slate-400">KINEMATIC PREVIEW</span></div><button onClick={()=>setAngles([0,28,-52,24])} className="rounded-md border border-slate-700 px-3 py-2 text-[10px] hover:bg-slate-800">Home pose</button></div><div className="aspect-[4/3] w-full"><svg viewBox="0 0 840 560" role="img" aria-label="Isometric tabletop scene with a four-axis virtual robot arm and movable objects" className="h-full w-full touch-pan-y"><defs><linearGradient id="studio-bg" x1="0" x2="1" y1="0" y2="1"><stop offset="0%" stopColor="#0f172a"/><stop offset="100%" stopColor="#1e293b"/></linearGradient><linearGradient id="studio-table" x1="0" x2="1" y1="0" y2="1"><stop offset="0%" stopColor="#334155"/><stop offset="100%" stopColor="#0f172a"/></linearGradient></defs><rect width="840" height="560" fill="url(#studio-bg)"/>{rotate}<path d="M420 150 L690 285 L420 430 L150 285 Z" fill="url(#studio-table)" stroke="#64748b" strokeWidth="1.5"/>{Array.from({length:11},(_,i)=><g key={i} opacity=".2"><path d={`M${150+i*27} ${285+i*13.2} L${420+i*27} ${150+i*13.2}`} stroke="#94a3b8"/><path d={`M${690-i*27} ${285+i*13.2} L${420-i*27} ${150+i*13.2}`} stroke="#94a3b8"/></g>)}{objects.map(item=><ObjectShape key={item.id} item={item} selected={selectedId===item.id} onSelect={()=>setSelectedId(item.id)}/>)}<Arm angles={angles} gripper={gripper}/><g transform="translate(22 26)"><rect width="170" height="34" rx="8" fill="#020617" opacity=".72"/><circle cx="14" cy="17" r="4" fill="#34d399"/><text x="26" y="21" fill="#cbd5e1" fontSize="11">LOCAL SCENE · 4 JOINTS</text></g></svg></div><div className="flex items-center justify-between gap-2 border-t border-slate-800 px-4 py-3 text-[10px] text-slate-500"><span aria-live="polite">{notice}</span><span>{objects.length} objects · local scene state</span></div></section>
-      <aside className="space-y-3 rounded-xl border border-slate-800 bg-slate-900/80 p-4"><div className="flex items-center gap-2 text-xs font-semibold"><Settings2 size={15} className="text-orange-400"/>Inspector</div><div className="rounded-lg border border-slate-800 bg-slate-950/70 p-3"><div className="mb-3 flex items-center justify-between"><span className="text-[10px] uppercase tracking-wider text-slate-500">Robot joints</span><span className="text-[9px] text-emerald-300">READY</span></div><div className="space-y-4">{fields}</div></div><div className="rounded-lg border border-slate-800 bg-slate-950/70 p-3"><div className="mb-3 text-[10px] uppercase tracking-wider text-slate-500">Gripper</div><div className="flex justify-between text-xs"><span>Opening</span><span>{gripper}%</span></div><input type="range" min="0" max="100" value={gripper} onChange={e=>setGripper(Number(e.target.value))} className="mt-2 w-full accent-orange-400"/><div className="mt-2 flex gap-2"><button onClick={()=>setGripper(0)} className="flex-1 rounded border border-slate-700 py-2 text-[10px] hover:bg-slate-800">Close</button><button onClick={()=>setGripper(100)} className="flex-1 rounded border border-slate-700 py-2 text-[10px] hover:bg-slate-800">Open</button></div></div>{selected?<div className="rounded-lg border border-slate-800 bg-slate-950/70 p-3"><div className="mb-3 flex items-center justify-between"><span className="text-[10px] uppercase tracking-wider text-slate-500">Selected {selected.kind}</span><button aria-label="Remove object" onClick={removeSelected} className="text-slate-500 hover:text-red-400"><Trash2 size={14}/></button></div><label className="block text-[10px] text-slate-400">Colour<input type="color" value={selected.color} onChange={e=>patchSelected({color:e.target.value})} className="mt-1 h-8 w-full cursor-pointer rounded border border-slate-700 bg-transparent"/></label><label className="mt-3 block text-[10px] text-slate-400">Size · {selected.size.toFixed(2)} m<input type="range" min=".25" max="1" step=".05" value={selected.size} onChange={e=>patchSelected({size:Number(e.target.value)})} className="mt-1 w-full accent-orange-400"/></label><div className="mt-3 grid grid-cols-2 gap-2"><label className="text-[10px] text-slate-400">X<input type="number" min="-3.4" max="3.4" step=".1" value={selected.x} onChange={e=>patchSelected({x:clamp(Number(e.target.value)||0,-3.4,3.4)})} className="mt-1 w-full rounded border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs text-slate-100"/></label><label className="text-[10px] text-slate-400">Z<input type="number" min="-2.3" max="2.3" step=".1" value={selected.z} onChange={e=>patchSelected({z:clamp(Number(e.target.value)||0,-2.3,2.3)})} className="mt-1 w-full rounded border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs text-slate-100"/></label></div></div>:<div className="rounded-lg border border-dashed border-slate-700 p-4 text-center text-xs text-slate-500">Select an object to inspect it.</div>}</aside>
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [objects, setObjects] = useState(initial);
+  const [selected, setSelected] = useState<number | null>(1);
+  const [angles, setAngles] = useState([0, 28, -48, 20]);
+  const [running, setRunning] = useState(false);
+  const [notice, setNotice] = useState("Ready · local 3D scene");
+  const [tool, setTool] = useState<"select" | "move">("select");
+  const [showGrid, setShowGrid] = useState(true);
+  const [showRobot, setShowRobot] = useState(true);
+  const [camera, setCamera] = useState({ yaw: -0.72, pitch: 0.62, distance: 12 });
+  const [tick, setTick] = useState(0);
+  const drag = useRef<{ x: number; y: number; mode: "orbit" | "object"; id: number | null } | null>(null);
+  const chosen = objects.find((o) => o.id === selected) ?? null;
+
+  const project = useCallback((p: V3, w: number, h: number) => {
+    const cy = Math.cos(camera.yaw), sy = Math.sin(camera.yaw);
+    const cp = Math.cos(camera.pitch), sp = Math.sin(camera.pitch);
+    const x = p.x * cy - p.z * sy;
+    const z = p.x * sy + p.z * cy;
+    const y = p.y * cp - z * sp;
+    const depth = p.y * sp + z * cp + camera.distance;
+    const scale = Math.min(w, h) * 0.9 / Math.max(2, depth);
+    return { x: w / 2 + x * scale, y: h * 0.57 - y * scale, depth, scale };
+  }, [camera]);
+
+  const draw = useCallback(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+    canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.scale(dpr, dpr);
+    const w = rect.width, h = rect.height;
+    const P = (p: V3) => project(p, w, h);
+    const line = (a: V3, b: V3, color: string, width = 1, dash: number[] = []) => {
+      const A = P(a), B = P(b);
+      ctx.beginPath(); ctx.setLineDash(dash); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y);
+      ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke(); ctx.setLineDash([]);
+    };
+    const polygon = (points: V3[], color: string, stroke = "rgba(255,255,255,.08)") => {
+      const q = points.map(P); ctx.beginPath(); ctx.moveTo(q[0].x, q[0].y);
+      q.slice(1).forEach((v) => ctx.lineTo(v.x, v.y)); ctx.closePath();
+      ctx.fillStyle = color; ctx.fill(); ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke();
+    };
+    const shade = (hex: string, amount: number) => {
+      const n = parseInt(hex.slice(1), 16);
+      const r = clamp((n >> 16) + amount, 0, 255), g = clamp(((n >> 8) & 255) + amount, 0, 255), b = clamp((n & 255) + amount, 0, 255);
+      return `rgb(${r},${g},${b})`;
+    };
+    const v = (x: number, y: number, z: number): V3 => ({ x, y, z });
+    const box = (o: SceneObject) => {
+      const s = o.size / 2, x = o.x, y = o.y, z = o.z;
+      const c = [v(x-s,y-s,z-s),v(x+s,y-s,z-s),v(x+s,y+s,z-s),v(x-s,y+s,z-s),v(x-s,y-s,z+s),v(x+s,y-s,z+s),v(x+s,y+s,z+s),v(x-s,y+s,z+s)];
+      const faces = [[0,1,2,3],[4,5,6,7],[0,4,7,3],[1,5,6,2],[3,2,6,7],[0,1,5,4]];
+      faces.map((f) => ({ f, d: f.reduce((a,i)=>a+P(c[i]).depth,0)/4 })).sort((a,b)=>b.d-a.d)
+        .forEach(({f},i)=>polygon(f.map((j)=>c[j]), shade(o.color, [ -30, 15, -12, 25, 38, -42 ][i] ?? 0), "rgba(255,255,255,.16)"));
+    };
+    const sphere = (o: SceneObject) => {
+      const p = P(v(o.x,o.y,o.z)), r = Math.max(3, o.size * p.scale * .5);
+      const g = ctx.createRadialGradient(p.x-r*.35,p.y-r*.4,r*.05,p.x,p.y,r);
+      g.addColorStop(0,"#ffffff"); g.addColorStop(.18,o.color); g.addColorStop(1,shade(o.color,-85));
+      ctx.beginPath(); ctx.arc(p.x,p.y,r,0,Math.PI*2); ctx.fillStyle=g; ctx.fill();
+      ctx.strokeStyle="rgba(255,255,255,.28)";ctx.stroke();
+    };
+    const cylinder = (o: SceneObject) => {
+      const r=o.size*.42, top=o.y+o.size*.5, bottom=o.y-o.size*.5, pts=Array.from({length:24},(_,i)=>i*Math.PI/12);
+      const upper=pts.map(a=>v(o.x+Math.cos(a)*r,top,o.z+Math.sin(a)*r));
+      const lower=pts.map(a=>v(o.x+Math.cos(a)*r,bottom,o.z+Math.sin(a)*r));
+      for(let i=0;i<24;i++){const j=(i+1)%24;polygon([lower[i],lower[j],upper[j],upper[i]],shade(o.color,Math.round(Math.cos(pts[i])*35)));}
+      polygon(upper,o.color); polygon(lower,shade(o.color,-45));
+    };
+    const segment = (a: V3,b: V3,r: number,color: string) => {
+      const A=P(a),B=P(b); const dx=B.x-A.x,dy=B.y-A.y,len=Math.hypot(dx,dy)||1;
+      ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);ctx.strokeStyle="rgba(0,0,0,.35)";ctx.lineWidth=r*2.5;ctx.lineCap="round";ctx.stroke();
+      ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);ctx.strokeStyle=color;ctx.lineWidth=r*1.7;ctx.lineCap="round";ctx.stroke();
+      [A,B].forEach(q=>{ctx.beginPath();ctx.arc(q.x,q.y,r*.85,0,Math.PI*2);ctx.fillStyle="#f59e0b";ctx.fill();ctx.strokeStyle="#ffedd5";ctx.lineWidth=1.5;ctx.stroke();});
+    };
+
+    const bg=ctx.createLinearGradient(0,0,0,h);bg.addColorStop(0,"#101827");bg.addColorStop(1,"#080d16");ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+    // Ground plane and perspective grid
+    polygon([v(-8,0,-8),v(8,0,-8),v(8,0,8),v(-8,0,8)],"#111c2c","rgba(255,255,255,.13)");
+    if(showGrid){
+      for(let i=-8;i<=8;i++){line(v(i,.006,-8),v(i,.006,8),i===0?"rgba(248,113,113,.75)":"rgba(148,163,184,.19)",i===0?1.5:1);line(v(-8,.006,i),v(8,.006,i),i===0?"rgba(74,222,128,.75)":"rgba(148,163,184,.19)",i===0?1.5:1);}
+      line(v(0,0,0),v(2,0,0),"#f87171",2);line(v(0,0,0),v(0,2,0),"#60a5fa",2);line(v(0,0,0),v(0,0,2),"#4ade80",2);
+    }
+    // Robot arm: articulated links are rendered as a real perspective 3D chain.
+    if(showRobot){
+      const rad=angles.map(a=>a*Math.PI/180);
+      const yaw=rad[0], a=rad[1], b=a+rad[2], c=b+rad[3];
+      const base=v(-2,0,1.5), shoulder=v(-2,.95,1.5);
+      const point=(length:number,ang:number,prev:V3)=>v(prev.x+Math.sin(yaw)*Math.sin(ang)*length,prev.y+Math.cos(ang)*length,prev.z+Math.cos(yaw)*Math.sin(ang)*length);
+      const elbow=point(1.55,a,shoulder), wrist=point(1.25,b,elbow), tip=point(.75,c,wrist);
+      const bp=P(base);ctx.beginPath();ctx.ellipse(bp.x,bp.y+5,22*bp.scale,8*bp.scale,0,0,Math.PI*2);ctx.fillStyle="#020617";ctx.fill();
+      segment(base,shoulder,12,"#64748b");segment(shoulder,elbow,10,"#cbd5e1");segment(elbow,wrist,8,"#94a3b8");segment(wrist,tip,6,"#cbd5e1");
+      const t=P(tip);ctx.strokeStyle="#f97316";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(t.x-7,t.y+5);ctx.lineTo(t.x-13,t.y+18);ctx.moveTo(t.x+7,t.y+5);ctx.lineTo(t.x+13,t.y+18);ctx.stroke();
+      const b0=P(v(-2,0,1.5));ctx.beginPath();ctx.ellipse(b0.x,b0.y,19*b0.scale,7*b0.scale,0,0,Math.PI*2);ctx.fillStyle="#334155";ctx.fill();ctx.strokeStyle="#94a3b8";ctx.stroke();
+    }
+    objects.slice().sort((a,b)=>P(b).depth-P(a).depth).forEach((o)=>{if(o.kind==="cube")box(o);else if(o.kind==="sphere")sphere(o);else cylinder(o);
+      if(selected===o.id){const p=P(v(o.x,o.y,o.z));ctx.beginPath();ctx.ellipse(p.x,p.y+o.size*p.scale*.62,o.size*p.scale*.65,o.size*p.scale*.22,0,0,Math.PI*2);ctx.strokeStyle="#f8fafc";ctx.setLineDash([4,4]);ctx.stroke();ctx.setLineDash([]);}
+    });
+    ctx.fillStyle="rgba(226,232,240,.65)";ctx.font="10px ui-monospace,monospace";ctx.fillText("PERSPECTIVE  ·  WORLD SPACE",14,20);
+    ctx.fillStyle="rgba(148,163,184,.8)";ctx.fillText("X",w-40,h-42);ctx.fillText("Y",w-27,h-55);ctx.fillText("Z",w-15,h-42);
+  },[angles,camera,objects,project,selected,showGrid,showRobot]);
+
+  useEffect(()=>{draw();},[draw,tick]);
+  useEffect(()=>{const onResize=()=>setTick(v=>v+1);window.addEventListener("resize",onResize);return()=>window.removeEventListener("resize",onResize);},[]);
+  useEffect(()=>{if(!running)return;const id=window.setInterval(()=>{setObjects(prev=>prev.map(o=>o.y>o.size/2?{...o,y:Math.max(o.size/2,o.y-.025)}:o));},30);return()=>window.clearInterval(id);},[running]);
+
+  const add=(kind:Kind)=>{const id=Math.max(0,...objects.map(o=>o.id))+1;const item={id,name:`${kind[0].toUpperCase()+kind.slice(1)} ${id}`,kind,x:0,y:kind==="sphere"?.55:.5,z:0,size:1,color:palette[(id-1)%palette.length]};setObjects(p=>[...p,item]);setSelected(id);setNotice(`${item.name} added to scene`);};
+  const update=(patch:Partial<SceneObject>)=>{if(selected!==null)setObjects(p=>p.map(o=>o.id===selected?{...o,...patch}:o));};
+  const remove=()=>{setObjects(p=>p.filter(o=>o.id!==selected));setSelected(null);setNotice("Selected object removed");};
+  const exportScene=()=>{const data={schema:"physical-ai-scene/v2",createdAt:new Date().toISOString(),camera,robot:{visible:showRobot,jointAngles:angles},objects};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="physical-ai-scene.json";a.click();URL.revokeObjectURL(url);setNotice("Scene exported as JSON");};
+  const pointerDown=(e:React.PointerEvent<HTMLCanvasElement>)=>{e.currentTarget.setPointerCapture(e.pointerId);const rect=e.currentTarget.getBoundingClientRect();const x=e.clientX-rect.left,y=e.clientY-rect.top;
+    if(selected!==null && tool==="move"){drag.current={x,y,mode:"object",id:selected};}
+    else drag.current={x,y,mode:"orbit",id:null};
+  };
+  const pointerMove=(e:React.PointerEvent<HTMLCanvasElement>)=>{if(!drag.current)return;const dx=e.clientX-drag.current.x,dy=e.clientY-drag.current.y;
+    if(drag.current.mode==="orbit")setCamera(c=>({...c,yaw:c.yaw-dx*.008,pitch:clamp(c.pitch+dy*.006,.12,1.35)}));
+    else if(drag.current.id!==null)setObjects(p=>p.map(o=>o.id===drag.current?.id?{...o,x:o.x+dx*.018,z:o.z+dy*.018}:o));
+    drag.current.x=e.clientX;drag.current.y=e.clientY;
+  };
+  const pointerUp=()=>{drag.current=null;};
+  const wheel=(e:React.WheelEvent<HTMLCanvasElement>)=>setCamera(c=>({...c,distance:clamp(c.distance+e.deltaY*.012,5,26)}));
+
+  return <main className="mx-auto w-full max-w-[1800px] px-3 py-5 text-slate-100 sm:px-6">
+    <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div><div className="flex items-center gap-2 text-[10px] uppercase tracking-[.24em] text-orange-400"><span className="h-2 w-2 rounded-full bg-emerald-400"/>Physical AI / Simulation</div><h1 className="mt-1 text-3xl font-semibold tracking-tight">Workspace<span className="text-slate-500">.</span></h1></div>
+      <div className="flex flex-wrap items-center gap-2">
+        <button onClick={()=>setRunning(v=>!v)} className="flex items-center gap-2 rounded-lg bg-orange-500 px-4 py-2 text-xs font-semibold text-white hover:bg-orange-400">{running?<Pause size={14}/>:<Play size={14}/>} {running?"Pause":"Play"}</button>
+        <button onClick={exportScene} className="flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-xs hover:bg-slate-800"><Save size={14}/>Save scene</button>
+        <button onClick={()=>{setObjects(initial);setSelected(1);setAngles([0,28,-48,20]);setRunning(false);setNotice("Scene reset");}} className="flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-xs hover:bg-slate-800"><RotateCcw size={14}/>Reset</button>
+      </div>
+    </header>
+    <section className="grid min-h-[680px] gap-3 xl:grid-cols-[210px_minmax(0,1fr)_260px]">
+      <aside className="rounded-xl border border-slate-800 bg-slate-900/90 p-3">
+        <div className="mb-3 flex items-center gap-2 text-xs font-semibold"><Box size={15} className="text-orange-400"/>Scene assets</div>
+        <div className="mb-2 text-[9px] font-semibold tracking-widest text-slate-500">ADD OBJECT</div>
+        {[["cube",Box],["sphere",Circle],["cylinder",Cylinder]].map(([kind,Icon])=>{const I=Icon as typeof Box;return <button key={kind as string} onClick={()=>add(kind as Kind)} className="mb-1 flex w-full items-center gap-2 rounded-lg border border-slate-800 px-3 py-2 text-left text-xs capitalize hover:border-orange-400/50 hover:bg-slate-800"><I size={14} className="text-slate-400"/>{kind as string}<span className="ml-auto text-slate-500">+</span></button>;})}
+        <div className="mb-2 mt-5 text-[9px] font-semibold tracking-widest text-slate-500">ROBOT</div>
+        <button onClick={()=>setShowRobot(v=>!v)} className="flex w-full items-center gap-2 rounded-lg border border-slate-800 p-3 text-left"><Bot size={17} className="text-orange-400"/><span className="text-xs">4-axis robot arm</span><span className={`ml-auto h-2 w-2 rounded-full ${showRobot?"bg-emerald-400":"bg-slate-600"}`}/></button>
+        <div className="mb-2 mt-5 text-[9px] font-semibold tracking-widest text-slate-500">HIERARCHY · {objects.length+ (showRobot?1:0)}</div>
+        {showRobot&&<button onClick={()=>setSelected(null)} className="mb-1 flex w-full items-center gap-2 rounded-md bg-slate-800/70 px-2 py-2 text-left text-[11px]"><Bot size={13} className="text-orange-400"/>Robot arm</button>}
+        {objects.map(o=><button key={o.id} onClick={()=>setSelected(o.id)} className={`mb-1 flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-[11px] ${selected===o.id?"bg-orange-500/15 text-orange-200":"text-slate-400 hover:bg-slate-800"}`}><span className="h-2 w-2 rounded-sm" style={{background:o.color}}/>{o.name}</button>)}
+        <div className="mt-5 border-t border-slate-800 pt-3 text-[10px] leading-5 text-slate-500">Drag empty space to orbit. Use the mouse wheel to zoom. Select an object, then choose Move to reposition it.</div>
+      </aside>
+      <section className="flex min-h-[580px] flex-col overflow-hidden rounded-xl border border-slate-800 bg-[#080d16]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-3 py-2">
+          <div className="flex items-center gap-2 text-xs"><Grid3X3 size={14} className="text-emerald-400"/>3D viewport<span className="rounded bg-slate-800 px-2 py-1 text-[9px] text-slate-400">PERSPECTIVE</span></div>
+          <div className="flex items-center gap-1">
+            <button onClick={()=>setTool("select")} title="Orbit / select" className={`rounded-md p-2 ${tool==="select"?"bg-orange-500/20 text-orange-300":"text-slate-400 hover:bg-slate-800"}`}><MousePointer2 size={15}/></button>
+            <button onClick={()=>setTool("move")} title="Move selected object" className={`rounded-md p-2 ${tool==="move"?"bg-orange-500/20 text-orange-300":"text-slate-400 hover:bg-slate-800"}`}><Move3D size={15}/></button>
+            <button onClick={()=>setShowGrid(v=>!v)} title="Toggle grid" className={`rounded-md p-2 ${showGrid?"text-emerald-300":"text-slate-500"}`}><Grid3X3 size={15}/></button>
+            <button onClick={()=>setCamera({yaw:-.72,pitch:.62,distance:12})} title="Reset camera" className="rounded-md p-2 text-slate-400 hover:bg-slate-800"><Camera size={15}/></button>
+          </div>
+        </div>
+        <ThreeViewport objects={objects} selected={selected} onSelect={setSelected} onMove={(id,x,z)=>setObjects(p=>p.map(o=>o.id===id?{...o,x,z}:o))} angles={angles} showGrid={showGrid} showRobot={showRobot} />
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 px-3 py-2 text-[10px] text-slate-500"><span aria-live="polite">{notice}</span><span>{objects.length} objects · {running?"Simulation running":"Paused"} · local scene</span></div>
+      </section>
+      <aside className="space-y-3 rounded-xl border border-slate-800 bg-slate-900/90 p-3">
+        <div className="flex items-center gap-2 text-xs font-semibold"><Hand size={15} className="text-orange-400"/>Inspector</div>
+        {chosen?<div className="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
+          <div className="mb-3 flex items-center justify-between"><span className="text-[10px] uppercase tracking-widest text-slate-500">Selected object</span><button onClick={remove} title="Delete object" className="text-slate-500 hover:text-red-400"><Trash2 size={14}/></button></div>
+          <div className="mb-3 text-sm font-medium">{chosen.name}</div>
+          <label className="mb-3 block text-[10px] text-slate-400">Name<input value={chosen.name} onChange={e=>update({name:e.target.value})} className="mt-1 w-full rounded-md border border-slate-700 bg-slate-900 px-2 py-2 text-xs text-white"/></label>
+          <label className="mb-4 block text-[10px] text-slate-400">Color<input type="color" value={chosen.color} onChange={e=>update({color:e.target.value})} className="mt-1 h-8 w-full cursor-pointer rounded border border-slate-700 bg-slate-900"/></label>
+          {(["x","y","z","size"] as const).map(k=><label key={k} className="mb-3 block text-[10px] text-slate-400"><span className="mb-1 flex justify-between uppercase"><span>{k==="size"?"Scale":`Position · ${k}`}</span><span className="font-mono text-slate-200">{chosen[k].toFixed(2)}</span></span><input type="range" min={k==="size"?.3:-5} max={k==="size"?2.5:5} step=".05" value={chosen[k]} onChange={e=>update({[k]:Number(e.target.value)})} className="w-full accent-orange-400"/></label>)}
+        </div>:<div className="rounded-lg border border-dashed border-slate-700 p-4 text-xs leading-5 text-slate-500">Select an object from the hierarchy to edit its transform and properties.</div>}
+        <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
+          <div className="mb-3 text-[10px] uppercase tracking-widest text-slate-500">Robot joint controls</div>
+          {["Base yaw","Shoulder","Elbow","Wrist"].map((label,i)=><label key={label} className="mb-3 block text-[10px] text-slate-400"><span className="mb-1 flex justify-between"><span>{label}</span><span className="font-mono text-slate-200">{angles[i]}°</span></span><input type="range" min="-120" max="120" value={angles[i]} onChange={e=>setAngles(p=>p.map((a,j)=>j===i?Number(e.target.value):a))} className="w-full accent-orange-400"/></label>)}
+          <button onClick={()=>setAngles([0,28,-48,20])} className="w-full rounded-md border border-slate-700 py-2 text-[10px] hover:bg-slate-800">Home pose</button>
+        </div>
+        <div className="rounded-lg bg-slate-950/50 p-3 text-[10px] leading-5 text-slate-500">Prototype note: browser-side visual scene with basic floor settling. Not a validated physics engine or hardware controller.</div>
+      </aside>
     </section>
-    <section className="mt-4 grid gap-3 md:grid-cols-3"><div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4"><div className="flex items-center gap-2 text-xs font-medium"><Hand size={15} className="text-orange-400"/>Webcam hand control</div><p className="mt-2 text-[11px] leading-5 text-slate-500">Next: browser-local hand landmarks, palm position and pinch-to-grip. Camera is not activated in this build.</p><span className="mt-3 inline-block rounded bg-slate-800 px-2 py-1 text-[9px] text-slate-400">PLANNED</span></div><div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4"><div className="flex items-center gap-2 text-xs font-medium"><Camera size={15} className="text-orange-400"/>Physics</div><p className="mt-2 text-[11px] leading-5 text-slate-500">This initial build is an interactive kinematic visualization, not contact or rigid-body physics.</p><span className="mt-3 inline-block rounded bg-slate-800 px-2 py-1 text-[9px] text-slate-400">KINEMATIC ONLY</span></div><div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4"><div className="flex items-center gap-2 text-xs font-medium"><CircleHelp size={15} className="text-orange-400"/>AI & MCP</div><p className="mt-2 text-[11px] leading-5 text-slate-500">Future MCP tools can create scene objects, set safe joint targets and read simulation state.</p><span className="mt-3 inline-block rounded bg-slate-800 px-2 py-1 text-[9px] text-slate-400">PLANNED</span></div></section>
-    <p className="mt-5 text-center text-[10px] text-slate-600">Educational browser prototype · no physical robot connected · no validated dynamics or collision-based grasping.</p>
   </main>;
 }
