@@ -262,6 +262,13 @@ export default function ThreeViewport({
           createHumanoidView();
           const qpos = sim.data.qpos;
           camera.position.set(qpos[0] + 1.35, qpos[2] + 0.7, -qpos[1] + 1.55);
+          if (orbit) {
+            orbit.target.set(qpos[0], qpos[2] * 0.72, -qpos[1]);
+            const offset = camera.position.clone().sub(orbit.target);
+            orbit.radius = offset.length();
+            orbit.theta = Math.atan2(offset.x, offset.z);
+            orbit.phi = Math.acos(offset.y / orbit.radius);
+          }
           scene.userData.robotModelStatus = "Unitree G1 · MuJoCo dynamics · 29-DoF RL policy";
           if (latest.current.onRuntimeStatus) latest.current.onRuntimeStatus("MuJoCo WASM ready · Unitree G1 policy loaded");
         } else {
@@ -473,7 +480,7 @@ export default function ThreeViewport({
         window.addEventListener("physical-ai-occupancy-grid", mapListener);
         window.addEventListener("physical-ai-tf", tfListener);
 
-        const orbit = {
+        orbit = {
           down: false,
           x: 0,
           y: 0,
@@ -737,7 +744,7 @@ export default function ThreeViewport({
           const errorPanel = document.createElement("div");
           errorPanel.setAttribute("role", "alert");
           errorPanel.style.cssText = "padding:24px;color:#fecaca;font:12px/1.6 ui-monospace;white-space:pre-wrap";
-          errorPanel.textContent = `Could not load the selected robot CAD model.\\n${message}\\nCheck access to cdn.jsdelivr.net and reload.`;
+          errorPanel.textContent = `Could not load the selected robot model / simulation.\\n${message}\\nFor Unitree G1, check access to cdn.jsdelivr.net and raw.githubusercontent.com.`;
           host.current.appendChild(errorPanel);
         }
         console.error("Physical AI CAD viewport initialization failed", error);
