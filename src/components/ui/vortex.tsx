@@ -141,6 +141,8 @@ export const Vortex = (props: VortexProps) => {
         radius = particleProps[i8];
         hue = particleProps[i9];
 
+        x2 = x;
+        y2 = y;
         drawParticle(x, y, x2, y2, life, ttl, radius, hue, ctx);
 
         life++;
@@ -148,8 +150,6 @@ export const Vortex = (props: VortexProps) => {
         const n = noise3D(x * xOff, y * yOff, tick * zOff) * noiseSteps * TAU;
         vx = lerp(vx, Math.cos(n), 0.5);
         vy = lerp(vy, Math.sin(n), 0.5);
-        x2 = x;
-        y2 = y;
         x += vx * speed;
         y += vy * speed;
 

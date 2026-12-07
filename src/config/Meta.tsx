@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { about } from './About';
 import { heroConfig } from './Hero';
 
@@ -98,7 +99,7 @@ export function getPageMetadata(pathname: string): PageMeta {
   return pageMetadata[pathname] || pageMetadata['/'];
 }
 
-export function generateMetadata(pathname: string) {
+export function generateMetadata(pathname: string): Metadata {
   const pageMeta = getPageMetadata(pathname);
   return {
     metadataBase: new URL(siteConfig.url),
