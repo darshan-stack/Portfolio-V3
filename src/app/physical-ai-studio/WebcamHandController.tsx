@@ -112,7 +112,6 @@ export default function WebcamHandController({ onHandUpdate }: Props) {
           lastVideoTimeRef.current = currentVideo.currentTime;
           const landmarks = result.landmarks?.[0];
           if (landmarks?.length >= 21) {
-            const wrist = landmarks[0];
             const thumb = landmarks[4];
             const index = landmarks[8];
             const palm = landmarks[9];
