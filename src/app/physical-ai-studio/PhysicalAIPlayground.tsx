@@ -123,7 +123,7 @@ export default function PhysicalAIPlayground() {
           </div>
         </div>
         <ThreeViewport transformMode={transformMode} objects={objects} selected={selected} onTransform={(id,patch)=>setObjects(items=>items.map(item=>item.id===id?{...item,...patch}:item))} onSelect={setSelected} onMove={(id,x,z)=>setObjects(p=>p.map(o=>o.id===id?{...o,x,z}:o))} angles={angles} showGrid={showGrid} showRobot={showRobot} />
-        <StudioPhysicsRuntime objects={objects} onStatus={handlePhysicsStatus} />
+        <StudioPhysicsRuntime objects={objects} running={running} onStatus={handlePhysicsStatus} />
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 px-3 py-2 text-[10px] text-slate-500"><span aria-live="polite">{notice}</span><span>{objects.length} objects · {running?"Scene play active":"Paused"} · Koch CAD model</span></div>
       </section>
       <aside className="studio-panel space-y-3 rounded-xl border border-slate-800 bg-slate-900/90 p-3">
