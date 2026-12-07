@@ -17,7 +17,7 @@ export async function POST(request: NextRequest) {
     if (!apiKey) return NextResponse.json({ error: "AI provider is not configured." }, { status: 503 });
 
     // PEKPIK exposes an OpenAI-compatible API. Keep credentials server-side.
-    const baseUrl = (process.env.PEKPIK_BASE_URL || process.env.OPENAI_BASE_URL || "https://api.openai.com/v1").replace(/\\/+$/, "");
+    const baseUrl = (process.env.PEKPIK_BASE_URL || process.env.OPENAI_BASE_URL || "https://api.openai.com/v1").replace(/\/+$/, "");
     const model = process.env.PEKPIK_CHAT_MODEL || process.env.OPENAI_CHAT_MODEL || "gpt-4o-mini";
     const response = await fetch(`${baseUrl}/chat/completions`, {
       method: "POST",
