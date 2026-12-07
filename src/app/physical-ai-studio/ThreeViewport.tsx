@@ -120,6 +120,7 @@ export default function ThreeViewport({
     let renderer: any;
     let scene: any;
     let camera: any;
+    let orbit: any = null;
     let resize: ResizeObserver | undefined;
     let cleanupEvents: (() => void) | undefined;
     const objectMeshes = new Map<number, any>();
@@ -576,9 +577,10 @@ export default function ThreeViewport({
           if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
         };
         const resetCamera = () => {
-          if (latest.current.robotType === "unitree-g1") {
-            orbit.target.set(0, 0.72, 0);
-            const offset = new THREE.Vector3(1.12, 0.40, 1.38);
+          if (latest.current.robotType === "unitree-g1" && humanoidRuntime) {
+            const qpos = humanoidRuntime.data.qpos;
+            orbit.target.set(qpos[0], qpos[2] * 0.72, -qpos[1]);
+            const offset = new THREE.Vector3(1.35, 0.70, 1.55);
             orbit.radius = offset.length();
             orbit.theta = Math.atan2(offset.x, offset.z);
             orbit.phi = Math.acos(offset.y / orbit.radius);
