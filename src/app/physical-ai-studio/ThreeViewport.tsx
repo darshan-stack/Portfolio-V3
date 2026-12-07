@@ -230,6 +230,7 @@ export default function ThreeViewport({
           x: 0,
           y: 0,
           mode: "orbit" as "orbit" | "move",
+          draggingId: null as number | null,
           target: new THREE.Vector3(0, 0.12, 0),
           theta: Math.atan2(camera.position.x, camera.position.z),
           phi: Math.acos(camera.position.y / camera.position.length()),
@@ -265,10 +266,12 @@ export default function ThreeViewport({
           if (intersections.length) {
             const objectId = intersections[0].object.userData.objectId as number;
             latest.current.onSelect(objectId);
+            orbit.draggingId = objectId;
             orbit.mode = "move";
             el.style.cursor = "grabbing";
           } else {
             orbit.mode = "orbit";
+            orbit.draggingId = null;
             el.style.cursor = "grabbing";
           }
         };
@@ -283,8 +286,7 @@ export default function ThreeViewport({
           } else {
             setRayFromPointer(e);
             if (raycaster.ray.intersectPlane(ground, hit)) {
-              const selectedId = latest.current.selected;
-              if (selectedId !== null) latest.current.onMove(selectedId, hit.x, hit.z);
+              if (orbit.draggingId !== null) latest.current.onMove(orbit.draggingId, hit.x, hit.z);
             }
           }
           orbit.x = e.clientX;
@@ -292,6 +294,7 @@ export default function ThreeViewport({
         };
         const up = (e: PointerEvent) => {
           orbit.down = false;
+          orbit.draggingId = null;
           el.style.cursor = "grab";
           if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
         };
