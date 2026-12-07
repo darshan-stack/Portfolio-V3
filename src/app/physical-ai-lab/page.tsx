@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { ArrowUpRight, Bot, Cpu, Layers3, Radar, ShieldCheck, Workflow } from 'lucide-react';
 import LidarPlayground from './LidarPlayground';
 import LabRosLidar from './LabRosLidar';
-import ArmPhysicsSimulation from './ArmPhysicsSimulation';
 import BenchmarkDashboard from './BenchmarkDashboard';
 
 export const metadata = {
@@ -48,7 +47,6 @@ export default function PhysicalAiLabPage() {
       </section>
       <BenchmarkDashboard />
       <LabRosLidar />
-      <ArmPhysicsSimulation />
       <LidarPlayground />
       <section className="grid gap-8 border-y border-border py-14 md:grid-cols-[0.8fr_1.2fr]"><div><p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Experiment standards</p><h2 className="mt-3 text-4xl">Make the evidence inspectable.</h2><p className="mt-4 text-sm leading-7 text-muted-foreground">The Lab is designed around reproducible engineering, not decorative metrics. Benchmark panels will only show recorded artifacts with provenance.</p></div><div className="space-y-0">{principles.map(([title, description], index) => <div key={title} className="flex gap-5 border-b border-border py-5 first:pt-0 last:border-0 last:pb-0"><span className="font-orbitron text-xs text-muted-foreground">0{index + 1}</span><div><h3 className="text-xl">{title}</h3><p className="mt-2 text-sm leading-6 text-muted-foreground">{description}</p></div></div>)}</div></section>
       <section className="py-14"><div className="flex flex-col gap-5 border border-border p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8"><div className="flex items-start gap-4"><div className="rounded border border-border p-3"><Bot className="h-6 w-6" /></div><div><p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Portfolio Copilot</p><h2 className="mt-1 text-2xl">Ask about the engineering work</h2><p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">Open the existing portfolio assistant to ask about projects, technology choices and research context.</p></div></div><span className="inline-flex shrink-0 items-center gap-2 text-xs text-muted-foreground"><Layers3 size={15} /> Existing assistant integration</span></div></section>
