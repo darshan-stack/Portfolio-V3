@@ -5,8 +5,8 @@ import { Bot, Pause, Play, RotateCcw, Send, Sparkles } from "lucide-react";
 
 type Vec = { x: number; y: number };
 type Body = { x: number; y: number; vx: number; vy: number; size: number; held: boolean };
-const W = 760, H = 470, BASE = { x: 205, y: 335 }, L1 = 112, L2 = 102;
-const TABLE = { x: 535, y: 292, width: 170, height: 18 };
+const W = 760, H = 470, BASE = { x: 205, y: 335 }, L1 = 165, L2 = 155;
+const TABLE = { x: 420, y: 292, width: 180, height: 18 };
 
 function ik(p: Vec) {
   const dx=p.x-BASE.x, dy=BASE.y-p.y, d=Math.max(20,Math.min(L1+L2-1,Math.hypot(dx,dy)));
@@ -30,7 +30,7 @@ export default function ArmPhysicsSimulation() {
   const startTask=(text:string)=>{
     if(!/(pick|grab|move|place|put|table)/i.test(text)){setStatus("Try: pick the red cube and place it on the table.");return;}
     const p={x:body.current.x,y:Math.min(body.current.y-body.current.size,405)};
-    const q={x:TABLE.x+TABLE.width/2,y:TABLE.y-24};
+    const q={x:TABLE.x+TABLE.width/2,y:TABLE.y-body.current.size*2-3};
     task.current={points:[p,{x:p.x,y:p.y-35},{x:q.x-12,y:q.y-28},q],index:0,phase:"moving",elapsed:0};
     body.current.held=false;setStatus("Executing · approach → grasp → transfer → release");
   };
