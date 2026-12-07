@@ -549,6 +549,13 @@ export default function ThreeViewport({
           phi: Math.acos(camera.position.y / camera.position.length()),
           radius: camera.position.length(),
         };
+        if (latest.current.robotType === "unitree-g1") {
+          orbit.target.set(0, 0.72, 0);
+          const offset = camera.position.clone().sub(orbit.target);
+          orbit.radius = offset.length();
+          orbit.theta = Math.atan2(offset.x, offset.z);
+          orbit.phi = Math.acos(offset.y / orbit.radius);
+        }
         const raycaster = new THREE.Raycaster();
         const pointer = new THREE.Vector2();
         const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -623,15 +630,17 @@ export default function ThreeViewport({
           if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
         };
         const resetCamera = () => {
-          orbit.theta = Math.atan2(0.85, 0.92);
-          orbit.phi = Math.acos(0.68 / Math.sqrt(0.85 * 0.85 + 0.68 * 0.68 + 0.92 * 0.92));
-          orbit.radius = Math.sqrt(0.85 * 0.85 + 0.68 * 0.68 + 0.92 * 0.92);
           if (latest.current.robotType === "unitree-g1") {
             orbit.target.set(0, 0.72, 0);
-            orbit.radius = 2.65;
+            const offset = new THREE.Vector3(1.65, 0.56, 1.9);
+            orbit.radius = offset.length();
+            orbit.theta = Math.atan2(offset.x, offset.z);
+            orbit.phi = Math.acos(offset.y / orbit.radius);
           } else {
-            orbit.target.set(0, 0.12, 0);
+            orbit.theta = Math.atan2(0.85, 0.92);
+            orbit.phi = Math.acos(0.68 / Math.sqrt(0.85 * 0.85 + 0.68 * 0.68 + 0.92 * 0.92));
             orbit.radius = Math.sqrt(0.85 * 0.85 + 0.68 * 0.68 + 0.92 * 0.92);
+            orbit.target.set(0, 0.12, 0);
           }
           updateCamera();
         };
