@@ -1,5 +1,8 @@
 "use client";
 
+// Three.js is dynamically loaded from a pinned browser ESM URL; its runtime namespace has no local TS declarations.
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import { useEffect, useRef } from "react";
 
 type Item = { id: number; kind: "cube" | "sphere" | "cylinder"; x: number; y: number; z: number; size: number; color: string };
