@@ -80,7 +80,6 @@ export default function LidarPlayground() {
     const context = canvas?.getContext('2d');
     if (!canvas || !context) return;
 
-    let frame = 0;
     let animationId = 0;
     let lastStatsUpdate = 0;
 
@@ -195,19 +194,15 @@ export default function LidarPlayground() {
         setScanStats({ returns: returns.length, cells: cellKeys.size, coverage: Math.round((returns.length / density) * 100) });
         lastStatsUpdate = time;
       }
-      frame += 1;
       if (running && dynamicObstacle) animationId = window.requestAnimationFrame(draw);
     };
 
     const resizeObserver = new ResizeObserver(() => draw(performance.now()));
     resizeObserver.observe(canvas);
     draw(performance.now());
-    if (running && dynamicObstacle) animationId = window.requestAnimationFrame(draw);
-
     return () => {
       window.cancelAnimationFrame(animationId);
       resizeObserver.disconnect();
-      frame = 0;
     };
   }, [density, dynamicObstacle, mode, resolution, running, tick]);
 
