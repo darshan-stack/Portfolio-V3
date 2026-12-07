@@ -268,8 +268,8 @@ export default function ThreeViewport({
           const transforms = (event as CustomEvent).detail;
           if (!Array.isArray(transforms)) return;
           for (const item of transforms) {
-            const parent = String(item.header?.frame_id ?? "").replace(/^\\//, "");
-            const child = String(item.child_frame_id ?? "").replace(/^\\//, "");
+            const parent = String(item.header?.frame_id ?? "").replace(/^\/+/, "");
+            const child = String(item.child_frame_id ?? "").replace(/^\/+/, "");
             const t = item.transform?.translation;
             const q = item.transform?.rotation;
             if (!parent || !child || !t || !q) continue;
@@ -293,7 +293,7 @@ export default function ThreeViewport({
         const handleLaserScan = (event: Event) => {
           const message = (event as CustomEvent).detail;
           if (!message || !Array.isArray(message.ranges)) return;
-          const sensorFrame = String(message.header?.frame_id ?? "").replace(/^\\//, "");
+          const sensorFrame = String(message.header?.frame_id ?? "").replace(/^\/+/, "");
           const direct = findTransform("map", sensorFrame);
           const positions: number[] = [];
           for (let index = 0; index < message.ranges.length; index += 1) {
