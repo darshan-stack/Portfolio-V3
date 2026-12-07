@@ -605,3 +605,35 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* Physical AI Studio theme-aware surfaces and accessible text contrast. */
+.studio-workspace { color: var(--foreground); }
+.studio-workspace .studio-title { color: var(--foreground); }
+.studio-light .studio-panel {
+  border-color: #d5dce6; background: #f8fafc; color: #172033;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 4%);
+}
+.studio-light .studio-viewport { border-color: #cbd5e1; color: #e2e8f0; }
+.studio-light .studio-card {
+  border-color: #dbe2ea; background: #ffffff; color: #1e293b;
+}
+.studio-light .studio-empty-state {
+  border-color: #cbd5e1; color: #475569; background: #ffffff;
+}
+.studio-light .studio-panel [class*="text-slate-"] { color: #475569 !important; }
+.studio-light .studio-title [class*="text-slate-"] { color: #64748b !important; }
+.studio-light .studio-panel button { color: #334155; }
+.studio-light .studio-panel button:hover { background-color: #e8eef5; }
+.studio-light .studio-panel button[class*="text-orange-"] { color: #c2410c !important; }
+.studio-light .studio-panel input:not([type="range"]):not([type="color"]) {
+  border-color: #cbd5e1; background: #ffffff; color: #0f172a;
+}
+.studio-light .studio-panel input[type="range"] { accent-color: #ea580c; }
+.studio-light .studio-panel .border-slate-800,
+.studio-light .studio-panel .border-slate-700 { border-color: #d5dce6; }
+.studio-light .studio-panel .bg-slate-800\/70 { background: #e9eef5; }
+.studio-light .studio-panel .bg-emerald-500\/5 { background: #ecfdf5; }
+.studio-light .studio-panel .text-emerald-200 { color: #065f46 !important; }
+.studio-light .studio-panel .text-orange-200 { color: #9a3412 !important; }
+.studio-light .studio-panel .text-slate-200 { color: #334155 !important; }
