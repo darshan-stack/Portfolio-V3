@@ -16,7 +16,7 @@ function RobotArm({ baseAngle, shoulderAngle, elbowAngle, wristAngle, gripper, o
   onTarget: (target: {x:number; z:number}) => void;
 }) {
   const baseRef = useRef<Group>(null);
-  const shoulderRef = useRef<THREE.Group>(null);
+  const shoulderRef = useRef<Group>(null);
   const elbowRef = useRef<THREE.Group>(null);
   const wristRef = useRef<THREE.Group>(null);
   const groupRef = useRef<THREE.Group>(null);
@@ -51,8 +51,8 @@ function RobotArm({ baseAngle, shoulderAngle, elbowAngle, wristAngle, gripper, o
   );
 }
 
-function SceneObjectMesh({ item, selected, onSelect, onMove }: {
-  item: SceneObject; selected: boolean; onSelect: () => void; onMove: (x:number,z:number) => void;
+function SceneObjectMesh({ item, selected, onSelect }: {
+  item: SceneObject; selected: boolean; onSelect: () => void;
 }) {
   const ref = useRef<Mesh>(null);
   const shape = item.kind === 'sphere'
@@ -67,10 +67,10 @@ function SceneObjectMesh({ item, selected, onSelect, onMove }: {
 }
 
 function WorkbenchScene({ objects, selectedId, onSelect, onMove, angles, gripper, playing }: {
-  objects: SceneObject[]; selectedId: number | null; onSelect: (id:number) => void; onMove: (id:number,x:number,z:number) => void;
+  objects: SceneObject[]; selectedId: number | null; onSelect: (id:number) => void;
   angles: number[]; gripper: number; playing: boolean;
 }) {
-    return <Canvas shadows camera={{ position:[6,5.2,7], fov:42 }} dpr={[1,1.5]}>
+  return <Canvas shadows camera={{ position:[6,5.2,7], fov:42 }} dpr={[1,1.5]}>
     <color attach="background" args={['#111827']} />
     <ambientLight intensity={0.65} />
     <directionalLight position={[5,8,5]} intensity={2.2} castShadow shadow-mapSize-width={1024} shadow-mapSize-height={1024} />
@@ -79,7 +79,7 @@ function WorkbenchScene({ objects, selectedId, onSelect, onMove, angles, gripper
     <Grid args={[12,9]} position={[0,0.005,0]} cellSize={0.5} cellThickness={0.6} sectionSize={2} sectionThickness={1.2} cellColor="#475569" sectionColor="#64748b" fadeDistance={18} infiniteGrid />
     <mesh position={[0,0.12,-3.25]} castShadow><boxGeometry args={[7,0.24,0.35]} /><meshStandardMaterial color="#475569" /></mesh>
     <RobotArm baseAngle={angles[0]} shoulderAngle={angles[1]} elbowAngle={angles[2]} wristAngle={angles[3]} gripper={gripper} onTarget={() => undefined} />
-    {objects.map((item) => <SceneObjectMesh key={item.id} item={item} selected={selectedId === item.id} onSelect={() => onSelect(item.id)} onMove={(x,z) => onMove(item.id,x,z)} />)}
+    {objects.map((item) => <SceneObjectMesh key={item.id} item={item} selected={selectedId === item.id} onSelect={() => onSelect(item.id)} />)}
     <ContactShadows position={[0,0.01,0]} opacity={0.35} scale={12} blur={2.5} far={4} />
     <OrbitControls makeDefault target={[0,1,0]} maxPolarAngle={Math.PI/2.03} minDistance={4} maxDistance={14} />
   </Canvas>;
@@ -125,7 +125,7 @@ export default function PhysicalAIPlayground() {
       </aside>
       <div className="overflow-hidden rounded-xl border border-slate-800 bg-slate-950">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 px-4 py-3"><div className="flex items-center gap-2 text-xs"><Activity size={14} className="text-emerald-400"/><span>Scene viewport</span><span className="rounded bg-slate-800 px-2 py-0.5 text-[9px] text-slate-400">SIMULATED</span></div><div className="flex gap-2"><button onClick={()=>setPlaying((v)=>!v)} className="flex items-center gap-1.5 rounded-md bg-orange-500 px-3 py-2 text-[10px] font-semibold text-slate-950 hover:bg-orange-400">{playing?<Pause size={12}/>:<Play size={12}/>} {playing?'Pause':'Play'}</button><button onClick={()=>setAngles([0,28,-52,24])} className="rounded-md border border-slate-700 px-3 py-2 text-[10px] hover:bg-slate-800">Home pose</button></div></div>
-        <div className="h-[420px] w-full sm:h-[540px]"><WorkbenchScene objects={objects} selectedId={selectedId} onSelect={setSelectedId} onMove={(id,x,z)=>setObjects((prev)=>prev.map((o)=>o.id===id?{...o,x,z}:o))} angles={angles} gripper={gripper} playing={playing}/></div>
+        <div className="h-[420px] w-full sm:h-[540px]"><WorkbenchScene objects={objects} selectedId={selectedId} onSelect={setSelectedId} angles={angles} gripper={gripper} playing={playing}/></div>
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 px-4 py-3 text-[10px] text-slate-500"><span aria-live="polite">{notice}</span><span>{objects.length} scene objects · 4 controlled joints</span></div>
       </div>
       <aside className="space-y-3 rounded-xl border border-slate-800 bg-slate-900/80 p-4">
