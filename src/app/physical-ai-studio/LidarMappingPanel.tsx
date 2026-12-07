@@ -2,7 +2,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useRef, useState } from "react";
-import { Activity, Cable, RotateCcw, ScanLine, Wifi, WifiOff } from "lucide-react";
+import { Activity, Cable, ScanLine, Wifi, WifiOff } from "lucide-react";
 
 type Props = { onStatus?: (message: string) => void };
 type LaserScan = {
@@ -15,7 +15,6 @@ type OccupancyGrid = {
   info: { width: number; height: number; resolution: number; origin: { position: { x: number; y: number }; orientation: { z: number; w: number } } };
   data: number[];
 };
-type RosMessage = { op?: string; topic?: string; msg?: LaserScan | OccupancyGrid; service?: string; values?: unknown };
 
 const importModule = (url: string) => (new Function("u", "return import(u)") as (u: string) => Promise<any>)(url);
 
@@ -50,16 +49,23 @@ export default function LidarMappingPanel({ onStatus }: Props) {
         onStatus?.("Connected to ROS bridge · subscribing to LaserScan and OccupancyGrid");
         const scan = new ROSLIB.Topic({ ros, name: scanTopic, messageType: "sensor_msgs/msg/LaserScan", throttle_rate: 50, queue_length: 1 });
         const map = new ROSLIB.Topic({ ros, name: mapTopic, messageType: "nav_msgs/msg/OccupancyGrid", throttle_rate: 500, queue_length: 1 });
+        const tf = new ROSLIB.Topic({ ros, name: "/tf", messageType: "tf2_msgs/msg/TFMessage", throttle_rate: 30, queue_length: 1 });
+        const tfStatic = new ROSLIB.Topic({ ros, name: "/tf_static", messageType: "tf2_msgs/msg/TFMessage", throttle_rate: 0, queue_length: 1 });
         scan.subscribe((message: LaserScan) => {
           window.dispatchEvent(new CustomEvent("physical-ai-laser-scan", { detail: message }));
           setScanCount((value) => value + 1);
           setLastScan(`${message.ranges?.length ?? 0} rays · ${message.header?.frame_id ?? "unknown frame"}`);
         });
+        const publishTf = (message: { transforms?: unknown[] }) => {
+          window.dispatchEvent(new CustomEvent("physical-ai-tf", { detail: message.transforms ?? [] }));
+        };
+        tf.subscribe(publishTf);
+        tfStatic.subscribe(publishTf);
         map.subscribe((message: OccupancyGrid) => {
           window.dispatchEvent(new CustomEvent("physical-ai-occupancy-grid", { detail: message }));
           setMapInfo(`${message.info.width} × ${message.info.height} · ${message.info.resolution.toFixed(3)} m/cell · ${message.header?.frame_id ?? "map"}`);
         });
-        subscriptionsRef.current = [scan, map];
+        subscriptionsRef.current = [scan, map, tf, tfStatic];
       });
       ros.on("error", (cause: unknown) => {
         setError(cause instanceof Error ? cause.message : "ROS bridge connection error");
@@ -109,7 +115,7 @@ export default function LidarMappingPanel({ onStatus }: Props) {
         <div className="rounded-md border border-slate-800 p-2"><div className="text-[9px] text-slate-500">Scan messages</div><div className="mt-1 text-sm font-semibold text-cyan-300">{scanCount}</div><div className="text-[9px] text-slate-500">{lastScan}</div></div>
         <div className="rounded-md border border-slate-800 p-2"><div className="text-[9px] text-slate-500">Occupancy map</div><div className="mt-1 text-[10px] text-emerald-300">{mapInfo}</div></div>
       </div>
-      <p className="mt-3 flex gap-2 text-[9px] leading-4 text-slate-500"><Activity size={12} className="mt-0.5 shrink-0 text-cyan-400"/> Live view consumes real ROS topics. The browser only visualizes sensor/map messages; SLAM estimation is performed by ROS 2 (for example, slam_toolbox).</p>
+      <p className="mt-3 flex gap-2 text-[9px] leading-4 text-slate-500"><Activity size={12} className="mt-0.5 shrink-0 text-cyan-400"/> Live view consumes /scan, /map and /tf. SLAM estimation runs in ROS 2 (for example, slam_toolbox).</p>
     </section>
   );
 }

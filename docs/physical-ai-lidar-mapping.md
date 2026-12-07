@@ -6,6 +6,7 @@ The browser viewport subscribes to ROS 2 data through **rosbridge_suite** using 
 
 - `/scan` — `sensor_msgs/msg/LaserScan` (live 2D lidar rays, sensor frame)
 - `/map` — `nav_msgs/msg/OccupancyGrid` (SLAM occupancy map, map frame)
+- `/tf` and `/tf_static` — `tf2_msgs/msg/TFMessage` (frame tree for map/odom/base/sensor transforms)
 
 The browser visualizes incoming messages only. Mapping and localization are performed by ROS 2. For 2D SLAM, use [slam_toolbox](https://github.com/SteveMacenski/slam_toolbox) with Nav2. This repository has been tested in the ROS 2 ecosystem and supports LaserScan + odometry input, pose-graph scan matching, loop closure and map publication.
 
@@ -25,7 +26,7 @@ In the Studio's **LiDAR mapping** panel, enter the WebSocket URL and topic names
 
 ## Example simulator reference
 
-[Cyberbotics Webots ROS 2](https://github.com/cyberbotics/webots_ros2) includes a TurtleBot3 Burger world with LDS-01 lidar and mapped environment assets. The example provides the simulation side; configure the robot launch so it publishes a LaserScan topic and odometry/TF for SLAM. The Studio currently renders the LaserScan and OccupancyGrid messages; robot pose and TF frame transforms are not yet synchronized from ROS.
+[Cyberbotics Webots ROS 2](https://github.com/cyberbotics/webots_ros2) includes a TurtleBot3 Burger world with LDS-01 lidar and mapped environment assets. The example provides the simulation side; configure the robot launch so it publishes a LaserScan topic and odometry/TF for SLAM. The Studio subscribes to `/tf` and `/tf_static`, resolves chained frame transforms, places the robot from `map -> base_link` (or `map -> base_footprint`), and transforms LiDAR points from their `header.frame_id` into the map frame.
 
 ## Browser visualization implementation reference
 
@@ -35,5 +36,5 @@ In the Studio's **LiDAR mapping** panel, enter the WebSocket URL and topic names
 
 - No physical sensor or real robot is bundled with the hosted website.
 - Without a running ROS 2 publisher the live map and scan remain empty; the local 3D robot/scene is a separate visual demo.
-- The browser currently draws LaserScan points in the fixed viewport sensor origin. Full TF transform support (sensor-to-base/map) is a follow-up; do not use this for metric robot navigation or safety-critical control.
+- TF synchronization is visualization-grade and uses the latest received transforms; message-time interpolation, extrapolation and motion compensation are not implemented. It is not suitable for metric navigation or safety-critical control.
 - SLAM quality depends on correct timestamps, odometry, TF tree, scan extrinsics, QoS, scan rate and the ROS 2 mapping configuration.

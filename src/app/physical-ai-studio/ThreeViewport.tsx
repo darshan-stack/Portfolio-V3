@@ -114,6 +114,8 @@ export default function ThreeViewport({
     let mapMesh: any;
     let scanListener: ((event: Event) => void) | undefined;
     let mapListener: ((event: Event) => void) | undefined;
+    let tfListener: ((event: Event) => void) | undefined;
+    let frameTransforms: Array<{ parent: string; child: string; forward: any; inverse: any }> = [];
 
     const start = async () => {
       try {
@@ -240,15 +242,67 @@ export default function ThreeViewport({
         lidarPoints.name = "ROS LaserScan /scan";
         scene.add(lidarPoints);
 
+        const findTransform = (target: string, source: string) => {
+          if (target === source) return new THREE.Matrix4();
+          const graph = new Map<string, Array<{ frame: string; matrix: any }>>();
+          for (const edge of frameTransforms) {
+            if (!graph.has(edge.child)) graph.set(edge.child, []);
+            if (!graph.has(edge.parent)) graph.set(edge.parent, []);
+            graph.get(edge.child)!.push({ frame: edge.parent, matrix: edge.forward });
+            graph.get(edge.parent)!.push({ frame: edge.child, matrix: edge.inverse });
+          }
+          const queue = [{ frame: source, matrix: new THREE.Matrix4() }];
+          const visited = new Set([source]);
+          while (queue.length) {
+            const current = queue.shift()!;
+            if (current.frame === target) return current.matrix;
+            for (const next of graph.get(current.frame) ?? []) {
+              if (visited.has(next.frame)) continue;
+              visited.add(next.frame);
+              queue.push({ frame: next.frame, matrix: new THREE.Matrix4().multiplyMatrices(next.matrix, current.matrix) });
+            }
+          }
+          return null;
+        };
+        const handleTf = (event: Event) => {
+          const transforms = (event as CustomEvent).detail;
+          if (!Array.isArray(transforms)) return;
+          for (const item of transforms) {
+            const parent = String(item.header?.frame_id ?? "").replace(/^\\//, "");
+            const child = String(item.child_frame_id ?? "").replace(/^\\//, "");
+            const t = item.transform?.translation;
+            const q = item.transform?.rotation;
+            if (!parent || !child || !t || !q) continue;
+            const position = new THREE.Vector3(Number(t.x) || 0, Number(t.y) || 0, Number(t.z) || 0);
+            const rotation = new THREE.Quaternion(Number(q.x) || 0, Number(q.y) || 0, Number(q.z) || 0, Number(q.w) || 1).normalize();
+            const forward = new THREE.Matrix4().compose(position, rotation, new THREE.Vector3(1, 1, 1));
+            frameTransforms = frameTransforms.filter((edge) => edge.parent !== parent || edge.child !== child);
+            frameTransforms.push({ parent, child, forward, inverse: forward.clone().invert() });
+          }
+          const base = findTransform("map", "base_link") ?? findTransform("map", "base_footprint");
+          if (base) {
+            const position = new THREE.Vector3();
+            const rotation = new THREE.Quaternion();
+            base.decompose(position, rotation, new THREE.Vector3());
+            robot.position.set(position.x, 0, position.y);
+            const yaw = new THREE.Euler().setFromQuaternion(rotation, "ZYX").z;
+            robot.rotation.set(-Math.PI / 2, -yaw, 0);
+          }
+        };
+
         const handleLaserScan = (event: Event) => {
           const message = (event as CustomEvent).detail;
           if (!message || !Array.isArray(message.ranges)) return;
+          const sensorFrame = String(message.header?.frame_id ?? "").replace(/^\\//, "");
+          const direct = findTransform("map", sensorFrame);
           const positions: number[] = [];
           for (let index = 0; index < message.ranges.length; index += 1) {
             const range = message.ranges[index];
             if (!Number.isFinite(range) || range < message.range_min || range > message.range_max) continue;
             const angle = message.angle_min + index * message.angle_increment;
-            positions.push(range * Math.cos(angle), 0.025, range * Math.sin(angle));
+            const point = new THREE.Vector3(range * Math.cos(angle), range * Math.sin(angle), 0);
+            if (direct) point.applyMatrix4(direct);
+            positions.push(point.x, 0.025 + point.z, point.y);
           }
           const geometry = new THREE.BufferGeometry();
           geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
@@ -284,8 +338,7 @@ export default function ThreeViewport({
           const nextMap = new THREE.Mesh(geometry, material);
           nextMap.name = "ROS OccupancyGrid /map";
           const q = origin?.orientation ?? { z: 0, w: 1 };
-          nextMap.quaternion.set(q.z ?? 0, 0, 0, q.w ?? 1);
-          nextMap.position.y = -0.18;
+          nextMap.rotation.set(-Math.PI / 2, -2 * Math.atan2(q.z ?? 0, q.w ?? 1), 0);
           nextMap.position.set(
             (origin?.position?.x ?? 0) + width * resolution / 2,
             0.012,
@@ -302,8 +355,10 @@ export default function ThreeViewport({
         };
         scanListener = handleLaserScan;
         mapListener = handleOccupancyGrid;
+        tfListener = handleTf;
         window.addEventListener("physical-ai-laser-scan", scanListener);
         window.addEventListener("physical-ai-occupancy-grid", mapListener);
+        window.addEventListener("physical-ai-tf", tfListener);
 
         const orbit = {
           down: false,
@@ -507,6 +562,7 @@ export default function ThreeViewport({
       cleanupEvents?.();
       if (scanListener) window.removeEventListener("physical-ai-laser-scan", scanListener);
       if (mapListener) window.removeEventListener("physical-ai-occupancy-grid", mapListener);
+      if (tfListener) window.removeEventListener("physical-ai-tf", tfListener);
       lidarPoints?.geometry?.dispose?.();
       if (mapMesh) {
         mapMesh.geometry.dispose();
