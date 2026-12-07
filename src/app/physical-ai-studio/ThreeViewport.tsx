@@ -327,14 +327,6 @@ export default function ThreeViewport({
           robotJoints = [j1, j2, j3, j4, j5];
         }
 
-        function orbitTargetAfterLoad() {
-          orbit.target.set(0, 0.78, 0);
-          const offset = camera.position.clone().sub(orbit.target);
-          orbit.radius = offset.length();
-          orbit.theta = Math.atan2(offset.x, offset.z);
-          orbit.phi = Math.acos(offset.y / orbit.radius);
-        }
-
         function updateHumanoidMeshes() {
           if (!humanoidRuntime || !humanoidWorld) return;
           const data = humanoidRuntime.data;
@@ -354,7 +346,7 @@ export default function ThreeViewport({
           const rootX = data.qpos[0];
           const rootY = data.qpos[1];
           const rootZ = data.qpos[2];
-          orbit.target.set(rootX, rootZ * 0.86, -rootY);
+          orbit.target.set(rootX, rootZ * 0.72, -rootY);
         }
 // Render real ROS LaserScan and OccupancyGrid messages in the browser.
         const lidarMaterial = new THREE.PointsMaterial({ color: "#22d3ee", size: 0.018, sizeAttenuation: true });
@@ -497,7 +489,7 @@ export default function ThreeViewport({
           radius: camera.position.length(),
         };
         if (latest.current.robotType === "unitree-g1") {
-          orbit.target.set(0, 0.72, 0);
+          orbit.target.set(0, 0.80, 0);
           const offset = camera.position.clone().sub(orbit.target);
           orbit.radius = offset.length();
           orbit.theta = Math.atan2(offset.x, offset.z);
@@ -652,7 +644,6 @@ export default function ThreeViewport({
           grid.visible = current.showGrid;
           robot.visible = current.robotType === "arm" && current.showRobot;
           if (current.robotType === "unitree-g1") {
-            humanoidWorld?.visible === current.showRobot;
             if (humanoidWorld) humanoidWorld.visible = current.showRobot;
             if (humanoidRuntime) {
               const keys = current.driveKeys;
