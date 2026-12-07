@@ -5,7 +5,7 @@
 
 import { useEffect, useRef } from "react";
 
-type Item = { id: number; kind: "cube" | "sphere" | "cylinder"; x: number; y: number; z: number; size: number; color: string };
+type Item = { id: number; kind: "cube" | "sphere" | "cylinder"; x: number; y: number; z: number; size: number; color: string; rotationY?: number };
 type Props = {
   objects: Item[];
   selected: number | null;
