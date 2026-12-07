@@ -127,7 +127,8 @@ async function loadUnitreeG1(THREE: any) {
     const linkName = link.getAttribute("name") ?? "";
     for (const visual of Array.from(link.children).filter((node) => node.tagName === "visual")) {
       const mesh = visual.querySelector("geometry > mesh");
-      const filename = mesh?.getAttribute("filename");
+      if (!mesh) continue;
+      const filename = mesh.getAttribute("filename");
       if (!filename) continue;
       const origin = visual.querySelector("origin");
       const material = visual.querySelector("material")?.getAttribute("name") ?? "white";
