@@ -43,10 +43,14 @@ export default function PhysicalAIPlayground() {
     setRobotPose((pose) => {
       const step = 0.12;
       const next = { ...pose };
-      if (direction === "forward") next.z -= step;
-      if (direction === "back") next.z += step;
-      if (direction === "left") next.x -= step;
-      if (direction === "right") next.x += step;
+      const forwardX = Math.sin(pose.yaw);
+      const forwardZ = -Math.cos(pose.yaw);
+      const sideX = Math.cos(pose.yaw);
+      const sideZ = Math.sin(pose.yaw);
+      if (direction === "forward") { next.x += forwardX * step; next.z += forwardZ * step; }
+      if (direction === "back") { next.x -= forwardX * step; next.z -= forwardZ * step; }
+      if (direction === "left") { next.x -= sideX * step; next.z -= sideZ * step; }
+      if (direction === "right") { next.x += sideX * step; next.z += sideZ * step; }
       if (direction === "turn-left") next.yaw += 0.16;
       if (direction === "turn-right") next.yaw -= 0.16;
       if (direction === "stop") return pose;
