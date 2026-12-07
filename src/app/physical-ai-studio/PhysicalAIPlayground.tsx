@@ -64,9 +64,9 @@ function SceneObjectMesh({ item, selected, onSelect }: {
   </mesh>;
 }
 
-function WorkbenchScene({ objects, selectedId, onSelect, onMove, angles, gripper, playing }: {
+function WorkbenchScene({ objects, selectedId, onSelect, angles }: {
   objects: SceneObject[]; selectedId: number | null; onSelect: (id:number) => void;
-  angles: number[]; playing: boolean;
+  angles: number[];
 }) {
   return <Canvas shadows camera={{ position:[6,5.2,7], fov:42 }} dpr={[1,1.5]}>
     <color attach="background" args={['#111827']} />
@@ -92,7 +92,6 @@ export default function PhysicalAIPlayground() {
   const [selectedId,setSelectedId] = useState<number|null>(1);
   const [angles,setAngles] = useState([0,28,-52,24]);
   const [gripper,setGripper] = useState(70);
-  const [playing,setPlaying] = useState(false);
   const [nextId,setNextId] = useState(4);
   const [notice,setNotice] = useState('Workspace ready · Browser simulation');
   const selected = objects.find((o) => o.id === selectedId) ?? null;
@@ -119,10 +118,10 @@ export default function PhysicalAIPlayground() {
         {(['cube','sphere','cylinder'] as ObjectKind[]).map((kind)=><button key={kind} onClick={()=>addObject(kind)} className="flex w-full items-center gap-2 rounded-lg border border-slate-800 px-3 py-2.5 text-left text-xs capitalize hover:border-orange-400/50 hover:bg-slate-800"><Box size={14} className="text-slate-400"/>{kind}<Plus size={13} className="ml-auto text-slate-500"/></button>)}
         <div className="border-t border-slate-800 pt-3"><p className="mb-2 text-[10px] text-slate-500">ROBOT</p><div className="rounded-lg border border-orange-400/30 bg-orange-400/5 p-3"><div className="text-xs font-medium">4-axis arm</div><div className="mt-1 text-[10px] text-slate-500">Educational procedural model</div><span className="mt-2 inline-block rounded bg-emerald-400/10 px-2 py-1 text-[9px] text-emerald-300">In scene</span></div></div>
         <button onClick={addPreset} className="w-full rounded-lg border border-slate-800 px-3 py-2.5 text-xs hover:bg-slate-800">Load tabletop preset</button>
-        <div className="rounded-lg bg-slate-950/70 p-3 text-[10px] leading-5 text-slate-500">Tip: select an object to edit its colour, size and position. Dragging in the viewport is supported on desktop.</div>
+        <div className="rounded-lg bg-slate-950/70 p-3 text-[10px] leading-5 text-slate-500">Tip: select an object, then edit its colour, size and position in the inspector.</div>
       </aside>
       <div className="overflow-hidden rounded-xl border border-slate-800 bg-slate-950">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 px-4 py-3"><div className="flex items-center gap-2 text-xs"><Activity size={14} className="text-emerald-400"/><span>Scene viewport</span><span className="rounded bg-slate-800 px-2 py-0.5 text-[9px] text-slate-400">SIMULATED</span></div><div className="flex gap-2"><button onClick={()=>setPlaying((v)=>!v)} className="flex items-center gap-1.5 rounded-md bg-orange-500 px-3 py-2 text-[10px] font-semibold text-slate-950 hover:bg-orange-400">{playing?<Pause size={12}/>:<Play size={12}/>} {playing?'Pause':'Play'}</button><button onClick={()=>setAngles([0,28,-52,24])} className="rounded-md border border-slate-700 px-3 py-2 text-[10px] hover:bg-slate-800">Home pose</button></div></div>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 px-4 py-3"><div className="flex items-center gap-2 text-xs"><Activity size={14} className="text-emerald-400"/><span>Scene viewport</span><span className="rounded bg-slate-800 px-2 py-0.5 text-[9px] text-slate-400">KINEMATIC PREVIEW</span></div><div className="flex gap-2"><button onClick={()=>setAngles([0,28,-52,24])} className="rounded-md border border-slate-700 px-3 py-2 text-[10px] hover:bg-slate-800">Home pose</button></div></div>
         <div className="h-[420px] w-full sm:h-[540px]"><WorkbenchScene objects={objects} selectedId={selectedId} onSelect={setSelectedId} angles={angles}/></div>
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 px-4 py-3 text-[10px] text-slate-500"><span aria-live="polite">{notice}</span><span>{objects.length} scene objects · 4 controlled joints</span></div>
       </div>
