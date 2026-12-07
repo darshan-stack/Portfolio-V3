@@ -202,7 +202,7 @@ export default function WebcamHandController({ onHandUpdate }: Props) {
         Camera frames and hand landmarks are processed locally in this browser session. Nothing is recorded or uploaded by this feature.
       </div>
       <div className="mt-3 text-[10px] leading-5 text-slate-400">
-        Move your palm to steer the arm. Pinch thumb + index finger to grip; release to drop. Use a clear, well-lit camera view.
+        HOW TO PICK & PLACE\n1. Click Enable webcam and allow camera access.\n2. Show one hand clearly in the camera preview.\n3. Move your palm to steer the pick target in the 3D scene.\n4. Move the target close to an object, then pinch thumb + index finger to grab it.\n5. Keep pinching while moving; release to place the object.\nTip: use bright, even lighting and keep your hand inside the camera frame.
       </div>
     </section>
   );

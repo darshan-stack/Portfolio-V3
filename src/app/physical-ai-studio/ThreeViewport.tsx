@@ -230,6 +230,7 @@ export default function ThreeViewport({
           x: 0,
           y: 0,
           mode: "orbit" as "orbit" | "move",
+          draggingId: null as number | null,
           target: new THREE.Vector3(0, 0.12, 0),
           theta: Math.atan2(camera.position.x, camera.position.z),
           phi: Math.acos(camera.position.y / camera.position.length()),
@@ -249,12 +250,30 @@ export default function ThreeViewport({
           );
           camera.lookAt(orbit.target);
         };
+        const setRayFromPointer = (e: PointerEvent) => {
+          const bounds = el.getBoundingClientRect();
+          pointer.x = ((e.clientX - bounds.left) / bounds.width) * 2 - 1;
+          pointer.y = -((e.clientY - bounds.top) / bounds.height) * 2 + 1;
+          raycaster.setFromCamera(pointer, camera);
+        };
         const down = (e: PointerEvent) => {
           orbit.down = true;
           orbit.x = e.clientX;
           orbit.y = e.clientY;
           el.setPointerCapture(e.pointerId);
-          orbit.mode = e.shiftKey && latest.current.selected !== null ? "move" : "orbit";
+          setRayFromPointer(e);
+          const intersections = raycaster.intersectObjects(Array.from(objectMeshes.values()), false);
+          if (intersections.length) {
+            const objectId = intersections[0].object.userData.objectId as number;
+            latest.current.onSelect(objectId);
+            orbit.draggingId = objectId;
+            orbit.mode = "move";
+            el.style.cursor = "grabbing";
+          } else {
+            orbit.mode = "orbit";
+            orbit.draggingId = null;
+            el.style.cursor = "grabbing";
+          }
         };
         const move = (e: PointerEvent) => {
           if (!orbit.down) return;
@@ -264,19 +283,20 @@ export default function ThreeViewport({
             orbit.theta -= dx * 0.006;
             orbit.phi = Math.max(0.12, Math.min(1.48, orbit.phi + dy * 0.006));
             updateCamera();
-          } else if (latest.current.selected !== null) {
-            pointer.x = (e.offsetX / el.clientWidth) * 2 - 1;
-            pointer.y = -(e.offsetY / el.clientHeight) * 2 + 1;
-            raycaster.setFromCamera(pointer, camera);
+          } else {
+            setRayFromPointer(e);
             if (raycaster.ray.intersectPlane(ground, hit)) {
-              latest.current.onMove(latest.current.selected, hit.x, hit.z);
+              if (orbit.draggingId !== null) latest.current.onMove(orbit.draggingId, hit.x, hit.z);
             }
           }
           orbit.x = e.clientX;
           orbit.y = e.clientY;
         };
-        const up = () => {
+        const up = (e: PointerEvent) => {
           orbit.down = false;
+          orbit.draggingId = null;
+          el.style.cursor = "grab";
+          if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
         };
         const resetCamera = () => {
           orbit.theta = Math.atan2(0.85, 0.92);
@@ -290,28 +310,16 @@ export default function ThreeViewport({
           orbit.radius = Math.max(0.35, Math.min(5, orbit.radius + e.deltaY * 0.0015));
           updateCamera();
         };
-        const click = (e: PointerEvent) => {
-          if (orbit.mode === "move") return;
-          pointer.x = (e.offsetX / el.clientWidth) * 2 - 1;
-          pointer.y = -(e.offsetY / el.clientHeight) * 2 + 1;
-          raycaster.setFromCamera(pointer, camera);
-          const intersections = raycaster.intersectObjects(Array.from(objectMeshes.values()), false);
-          latest.current.onSelect(
-            intersections.length ? intersections[0].object.userData.objectId : null,
-          );
-        };
         el.addEventListener("pointerdown", down);
         el.addEventListener("pointermove", move);
         el.addEventListener("pointerup", up);
         el.addEventListener("pointercancel", up);
-        el.addEventListener("pointerup", click);
         el.addEventListener("wheel", wheel, { passive: true });
         cleanupEvents = () => {
           el.removeEventListener("pointerdown", down);
           el.removeEventListener("pointermove", move);
           el.removeEventListener("pointerup", up);
           el.removeEventListener("pointercancel", up);
-          el.removeEventListener("pointerup", click);
           el.removeEventListener("wheel", wheel);
           window.removeEventListener("physical-ai-reset-camera", resetCamera);
         };
@@ -415,7 +423,7 @@ export default function ThreeViewport({
   return (
     <div
       ref={host}
-      className="min-h-[500px] w-full flex-1 touch-none cursor-crosshair"
+      className="min-h-[500px] w-full flex-1 touch-none cursor-grab"
       aria-label="Three.js viewport displaying original low_cost_robot CAD meshes"
     />
   );

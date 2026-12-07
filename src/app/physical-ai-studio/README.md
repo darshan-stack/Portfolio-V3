@@ -53,3 +53,19 @@ The Studio includes an opt-in webcam controller powered by Google's MediaPipe Ta
 - Stop camera to end the stream. Leaving the page also stops the camera tracks.
 
 The hand controller is a browser-side interaction demo. Pick-and-place moves the selected scene object in the Three.js workspace and updates the arm's visual joint controls; it is not a calibrated inverse-kinematics controller, rigid-body physics simulation, or connection to a physical robot. Keep physical hardware disconnected from this browser-only demo.
+
+
+## Moving objects with the cursor
+
+- Point at a cube, sphere, or cylinder in the 3D viewport and press/hold the mouse button (or touch and hold on a touch device).
+- Drag the object to move it across the ground plane; release to finish placing it.
+- Drag empty viewport space to orbit the camera. Use the mouse wheel/pinch gesture to zoom.
+- Selecting an object also opens its Inspector controls for name, colour, position and scale.
+
+## Webcam pick-and-place quick start
+
+- In the Inspector, scroll to **Webcam arm control**, click **Enable webcam**, and grant camera permission.
+- Keep one hand visible in the preview. Move the palm to steer the target in the scene.
+- Move close to an object and pinch thumb + index finger to pick it up. Continue pinching to carry it, then release to place it.
+- Camera access requires HTTPS or localhost. Use good lighting and keep the hand in frame.
+- This is a visual browser demo, not a physical robot controller or a calibrated physics/IK simulation.
