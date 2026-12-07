@@ -4,7 +4,7 @@ import { useState } from "react";
 import ThreeViewport from "./ThreeViewport";
 import {
   Box, Circle, Cylinder, Hand, Play, Pause, RotateCcw, Save,
-  Trash2, MousePointer2, Move3D, Grid3X3, Camera, Bot,
+  Trash2, Grid3X3, Camera, Bot,
 } from "lucide-react";
 
 type Kind = "cube" | "sphere" | "cylinder";
