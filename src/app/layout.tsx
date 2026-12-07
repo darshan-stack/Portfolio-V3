@@ -5,7 +5,7 @@ import VisitorCounter from '@/components/common/VisitorCounter';
 import { generateMetadata as getMetadata } from '@/config/Meta';
 import ReactLenis from 'lenis/react';
 import { ViewTransitions } from 'next-view-transitions';
-import { Geist_Mono, Newsreader, Orbitron } from 'next/font/google';
+import { Geist_Mono, Orbitron } from 'next/font/google';
 
 import './globals.css';
 
@@ -15,12 +15,7 @@ const geistMono = Geist_Mono({
   variable: '--font-geist-mono',
 });
 
-const newsreader = Newsreader({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800'],
-  style: ['normal', 'italic'],
-  variable: '--font-newsreader',
-});
+// Keep Newsreader styling via the existing CSS fallback stack; avoid a build-time Google Fonts fetch.
 
 const orbitron = Orbitron({
   subsets: ['latin'],
@@ -39,7 +34,7 @@ export default function RootLayout({
     <ViewTransitions>
       <html lang="en" suppressHydrationWarning className="overflow-x-hidden">
         <body
-          className={`${geistMono.variable} ${newsreader.variable} ${orbitron.variable} font-mono antialiased text-sm overflow-x-hidden w-full`}
+          className={`${geistMono.variable} ${orbitron.variable} font-mono antialiased text-sm overflow-x-hidden w-full`}
         >
           <ThemeProvider
             attribute="class"
