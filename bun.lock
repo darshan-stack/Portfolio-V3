@@ -5,6 +5,9 @@
     "": {
       "name": "sleek-portfolio",
       "dependencies": {
+        "three": "^0.174.0",
+        "@react-three/fiber": "^9.0.4",
+        "@react-three/drei": "^10.0.7",
         "@calcom/embed-react": "^1.5.3",
         "@hookform/resolvers": "^5.1.1",
         "@icons-pack/react-simple-icons": "^13.8.0",
@@ -76,6 +79,7 @@
         "zod": "^3.25.71",
       },
       "devDependencies": {
+        "@types/three": "^0.174.0",
         "@eslint/eslintrc": "^3",
         "@tailwindcss/postcss": "^4",
         "@tailwindcss/typography": "^0.5.16",
