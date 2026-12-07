@@ -283,9 +283,9 @@ export default function ThreeViewport({
           const material = new THREE.MeshBasicMaterial({ map: texture, transparent: true, side: THREE.DoubleSide, depthWrite: false });
           const nextMap = new THREE.Mesh(geometry, material);
           nextMap.name = "ROS OccupancyGrid /map";
-          nextMap.rotation.x = -Math.PI / 2;
           const q = origin?.orientation ?? { z: 0, w: 1 };
-          nextMap.rotation.z = 2 * Math.atan2(q.z ?? 0, q.w ?? 1);
+          nextMap.quaternion.set(q.z ?? 0, 0, 0, q.w ?? 1);
+          nextMap.position.y = -0.18;
           nextMap.position.set(
             (origin?.position?.x ?? 0) + width * resolution / 2,
             0.012,
