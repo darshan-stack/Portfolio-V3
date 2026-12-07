@@ -11,22 +11,23 @@ The default robot is **Alexander Koch's low_cost_robot** arm. The viewport does 
 - URDF source: https://github.com/AlexanderKoch-Koch/low_cost_robot/blob/0602b0c1e6a67d8f6ab96f81d1378639018d98af/simulation/low_cost_robot/low-cost-arm.urdf
 - MuJoCo MJCF source: https://github.com/AlexanderKoch-Koch/low_cost_robot/blob/0602b0c1e6a67d8f6ab96f81d1378639018d98af/simulation/low_cost_robot/low_cost_robot.xml
 
-The original mesh parts used by the browser are:
+The original mesh parts used by the browser are loaded from `simulation/low_cost_robot/assets/`:
 
 - `base_link.stl`
 - `first-bracket-motor_1.stl`
 - `shoulder-to-elbow-motor_v1_1.stl`
 - `elbow-to-wrist-motor-reference_v1_1.stl`
-- `gripper-static-motor_v2_1.stl`
+- `gripper-static-motor-pt1.stl`
+- `gripper-static-motor-pt2.stl`
 - `gripper-moving-part-dumb_v2_1.stl`
 
 The source URDF defines five revolute joints. The editor exposes base yaw, shoulder, elbow, wrist and gripper controls. Joint/link positions, axes and visual mesh offsets are taken from that URDF; STL files are exported in millimetres and are scaled by the URDF's `0.001` factor to metres. The URDF's Z-up robot frame is rotated into the Three.js Y-up scene.
 
 ## Runtime loading
 
-Three.js and its STLLoader addon are loaded as ES modules from jsDelivr. CAD STL files are fetched from `raw.githubusercontent.com` at the pinned source revision. This keeps the portfolio's dependency lockfile unchanged and avoids copying upstream CAD files into this repository.
+Three.js is loaded as an ES module from jsDelivr. The original CAD STL files are fetched from jsDelivr's GitHub CDN, with `raw.githubusercontent.com` as a fallback, at the pinned source revision. A small local binary/ASCII STL parser builds Three.js buffer geometries; this avoids importing the Three.js STLLoader addon from a CDN where its bare `three` import is not resolvable by browsers without an import map. This keeps the portfolio's dependency lockfile unchanged and avoids copying upstream CAD files into this repository.
 
-A browser/network policy must allow both CDN hosts. If loading fails, the viewport displays an explicit asset-loading error rather than substituting a generated model.
+The viewport displays a filename-specific loading error if both asset sources fail; it never substitutes a generated model.
 
 ## Scope and limitations
 
