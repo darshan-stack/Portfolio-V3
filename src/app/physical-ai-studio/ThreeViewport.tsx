@@ -228,6 +228,14 @@ export default function ThreeViewport({
         const up = () => {
           orbit.down = false;
         };
+        const resetCamera = () => {
+          orbit.theta = Math.atan2(0.85, 0.92);
+          orbit.phi = Math.acos(0.68 / Math.sqrt(0.85 * 0.85 + 0.68 * 0.68 + 0.92 * 0.92));
+          orbit.radius = Math.sqrt(0.85 * 0.85 + 0.68 * 0.68 + 0.92 * 0.92);
+          orbit.target.set(0, 0.12, 0);
+          updateCamera();
+        };
+        window.addEventListener("physical-ai-reset-camera", resetCamera);
         const wheel = (e: WheelEvent) => {
           orbit.radius = Math.max(0.35, Math.min(5, orbit.radius + e.deltaY * 0.0015));
           updateCamera();
@@ -255,6 +263,7 @@ export default function ThreeViewport({
           el.removeEventListener("pointercancel", up);
           el.removeEventListener("pointerup", click);
           el.removeEventListener("wheel", wheel);
+          window.removeEventListener("physical-ai-reset-camera", resetCamera);
         };
 
         const syncObjects = () => {
