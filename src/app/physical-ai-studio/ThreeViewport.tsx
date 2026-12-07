@@ -268,8 +268,8 @@ export default function ThreeViewport({
           const transforms = (event as CustomEvent).detail;
           if (!Array.isArray(transforms)) return;
           for (const item of transforms) {
-            const parent = String(item.header?.frame_id ?? "").replace(/^\\//, "");
-            const child = String(item.child_frame_id ?? "").replace(/^\\//, "");
+            const parent = String(item.header?.frame_id ?? "").replace(/^\/+/, "");
+            const child = String(item.child_frame_id ?? "").replace(/^\/+/, "");
             const t = item.transform?.translation;
             const q = item.transform?.rotation;
             if (!parent || !child || !t || !q) continue;
