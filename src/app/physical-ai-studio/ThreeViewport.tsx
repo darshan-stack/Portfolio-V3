@@ -91,9 +91,6 @@ async function loadCadPart(THREE: any, filename: string) {
 }
 
 
-const UNITREE_G1_REVISION = "de7f712acbe0b9dde77ca4e1c35183396c2a9b82";
-const UNITREE_G1_ROOT = `https://cdn.jsdelivr.net/gh/unitreerobotics/unitree_ros@${UNITREE_G1_REVISION}/robots/g1_description`;
-
 export default function ThreeViewport({
   robotType,
   running,
@@ -182,7 +179,6 @@ export default function ThreeViewport({
         let humanoidRuntime: any = null;
         let humanoidWorld: any = null;
         let humanoidParts: Array<[number, any]> = [];
-        let humanoidStatusReported = false;
 
         const geometryFromModel = (meshId: number) => {
           const vertexStart = humanoidRuntime.model.mesh_vertadr[meshId];
