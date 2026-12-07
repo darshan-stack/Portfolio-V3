@@ -5,7 +5,6 @@ import { useTheme } from "next-themes";
 import ThreeViewport from "./ThreeViewport";
 import WebcamHandController from "./WebcamHandController";
 import MissionCopilot from "./MissionCopilot";
-import LidarMappingPanel from "./LidarMappingPanel";
 import {
   Box, Circle, Cylinder, Hand, Play, Pause, RotateCcw, Save,
   Trash2, Grid3X3, Camera, Bot,
@@ -139,7 +138,6 @@ export default function PhysicalAIPlayground() {
           {["Base yaw","Shoulder","Elbow","Wrist","Gripper"].map((label,i)=><label key={label} className="mb-3 block text-[10px] text-slate-400"><span className="mb-1 flex justify-between"><span>{label}</span><span className="font-mono text-slate-200">{angles[i]}°</span></span><input type="range" min={i===4?-140:-180} max={i===4?2:180} value={angles[i]} onChange={e=>setAngles(p=>p.map((a,j)=>j===i?Number(e.target.value):a))} className="w-full accent-orange-400"/></label>)}
           <button onClick={()=>setAngles([0,28,-48,20,-60])} className="w-full rounded-md border border-slate-700 py-2 text-[10px] hover:bg-slate-800">Home pose</button>
         </div>
-        <LidarMappingPanel onStatus={setNotice} />
         <WebcamHandController onHandUpdate={handleHandUpdate} />
         <MissionCopilot onLoadDemo={loadDemoScene} />
         <div className="studio-card rounded-lg bg-slate-950/50 p-3 text-[10px] leading-5 text-slate-500">Robot geometry: original low_cost_robot STL CAD assembled from its URDF link origins and five revolute joint axes. MIT licensed by Alexander Koch. Rendering is visual/kinematic; it is not connected to hardware or a physics solver.</div>
