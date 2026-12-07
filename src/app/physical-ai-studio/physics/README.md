@@ -1,7 +1,7 @@
-# Browser manipulation runtime attribution
+# Physics runtime attribution
 
-The Studio manipulation runtime adapts the browser-side physics and control architecture from [advaithdasu/hand-control-robot](https://github.com/advaithdasu/hand-control-robot), licensed under the MIT License.
+The current Physical AI Studio uses the self-contained browser-side Rapier runtime in `../StudioPhysicsRuntime.tsx`. It is loaded on the client and does not import the legacy TypeScript port previously kept in this directory.
 
-Adapted modules: Rapier/Three.js arm-scene physics, scripted pick-and-place autopilot, damped-least-squares inverse kinematics, and forward kinematics. The existing Studio robot CAD assembly remains the Alexander Koch low_cost_robot model and is not replaced by the reference arm. The reference's 6-DOF kinematic model is not a calibrated model of the Koch robot; integration work must map and validate its joint chain before calling it physically accurate for the CAD robot.
+The legacy adapted modules from [advaithdasu/hand-control-robot](https://github.com/advaithdasu/hand-control-robot) were removed from the active source tree because their local imports and dependencies were incomplete. The MIT notice is retained here for provenance of that earlier adaptation; it does not imply that the current Rapier runtime is a port of that repository.
 
-Copyright (c) 2026 Advaith Dasu — MIT License. See LICENSE.reference.
+The main Studio CAD viewport continues to use the Alexander Koch `low_cost_robot` STL/URDF visual assembly. The Rapier sandbox is a separate kinematic-arm proxy and rigid-body testbed; it is not a calibrated physical twin of that CAD model.
