@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useTheme } from "next-themes";
 import ThreeViewport from "./ThreeViewport";
+import WebcamHandController from "./WebcamHandController";
 import {
   Box, Circle, Cylinder, Hand, Play, Pause, RotateCcw, Save,
   Trash2, Grid3X3, Camera, Bot,
@@ -27,6 +28,59 @@ export default function PhysicalAIPlayground() {
   const [notice, setNotice] = useState("Ready · local 3D scene");
   const [showGrid, setShowGrid] = useState(true);
   const [showRobot, setShowRobot] = useState(true);
+  const objectsRef = useRef(objects);
+  objectsRef.current = objects;
+  const pinchRef = useRef(false);
+  const pickedIdRef = useRef<number | null>(null);
+
+  const handleHandUpdate = useCallback((hand: { x: number; y: number; pinch: boolean } | null) => {
+    if (!hand) {
+      if (pickedIdRef.current !== null) {
+        const releasedId = pickedIdRef.current;
+        setObjects((current) => current.map((item) => item.id === releasedId ? { ...item, y: 0.035 } : item));
+        pickedIdRef.current = null;
+        setNotice("Hand lost · object released safely");
+      }
+      pinchRef.current = false;
+      return;
+    }
+    const targetX = (hand.x - 0.5) * 0.72;
+    const targetZ = (hand.y - 0.5) * 0.72;
+    setAngles([
+      Math.round((hand.x - 0.5) * 110),
+      Math.round(18 + (1 - hand.y) * 42),
+      -48,
+      20,
+      hand.pinch ? -115 : -60,
+    ]);
+    if (hand.pinch && !pinchRef.current) {
+      const nearest = objectsRef.current
+        .map((item) => ({ item, distance: Math.hypot(item.x - targetX, item.z - targetZ) }))
+        .sort((a, b) => a.distance - b.distance)[0];
+      if (nearest && nearest.distance < 0.24) {
+        pickedIdRef.current = nearest.item.id;
+        setSelected(nearest.item.id);
+        setNotice("Picked " + nearest.item.name);
+      } else {
+        setNotice("Move closer to an object, then pinch to pick it up");
+      }
+    }
+    if (hand.pinch && pickedIdRef.current !== null) {
+      const pickedId = pickedIdRef.current;
+      setObjects((current) => current.map((item) =>
+        item.id === pickedId ? { ...item, x: targetX, z: targetZ, y: 0.12 } : item,
+      ));
+    }
+    if (!hand.pinch && pinchRef.current && pickedIdRef.current !== null) {
+      const releasedId = pickedIdRef.current;
+      setObjects((current) => current.map((item) =>
+        item.id === releasedId ? { ...item, x: targetX, z: targetZ, y: 0.035 } : item,
+      ));
+      pickedIdRef.current = null;
+      setNotice("Placed object · gripper opened");
+    }
+    pinchRef.current = hand.pinch;
+  }, []);
   const chosen = objects.find((o) => o.id === selected) ?? null;
 
   const add=(kind:Kind)=>{const id=Math.max(0,...objects.map(o=>o.id))+1;const item={id,name:`${kind[0].toUpperCase()+kind.slice(1)} ${id}`,kind,x:0.16,y:kind==="sphere"?0.035:0.035,z:0.12,size:0.06,color:palette[(id-1)%palette.length]};setObjects(p=>[...p,item]);setSelected(id);setNotice(`${item.name} added to scene`);};
@@ -79,6 +133,7 @@ export default function PhysicalAIPlayground() {
           {["Base yaw","Shoulder","Elbow","Wrist","Gripper"].map((label,i)=><label key={label} className="mb-3 block text-[10px] text-slate-400"><span className="mb-1 flex justify-between"><span>{label}</span><span className="font-mono text-slate-200">{angles[i]}°</span></span><input type="range" min={i===4?-140:-180} max={i===4?2:180} value={angles[i]} onChange={e=>setAngles(p=>p.map((a,j)=>j===i?Number(e.target.value):a))} className="w-full accent-orange-400"/></label>)}
           <button onClick={()=>setAngles([0,28,-48,20,-60])} className="w-full rounded-md border border-slate-700 py-2 text-[10px] hover:bg-slate-800">Home pose</button>
         </div>
+        <WebcamHandController onHandUpdate={handleHandUpdate} />
         <div className="studio-card rounded-lg bg-slate-950/50 p-3 text-[10px] leading-5 text-slate-500">Robot geometry: original low_cost_robot STL CAD assembled from its URDF link origins and five revolute joint axes. MIT licensed by Alexander Koch. Rendering is visual/kinematic; it is not connected to hardware or a physics solver.</div>
       </aside>
     </section>
