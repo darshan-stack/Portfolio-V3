@@ -51,8 +51,11 @@ export default function MissionCopilot({ onLoadDemo }: { onLoadDemo: () => void 
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ task: prompt }),
       });
-      if (!response.ok) throw new Error(response.status === 503 ? "AI provider is not configured. You can still explore the sample mission." : "Copilot could not generate a plan. Try again.");
       const result = await response.json();
+      if (!response.ok) {
+        const diagnostic = [result.error, result.code, result.detail].filter(Boolean).join(" — ");
+        throw new Error(diagnostic || (response.status === 503 ? "AI provider is not configured." : `Request failed (HTTP ${response.status}).`));
+      }
       setMission(result.mission as Mission);
       setMode("ai");
     } catch (err) {

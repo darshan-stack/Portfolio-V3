@@ -37,12 +37,42 @@ export async function POST(request: NextRequest) {
       }),
       signal: AbortSignal.timeout(25_000),
     });
-    if (!response.ok) return NextResponse.json({ error: "AI provider request failed." }, { status: response.status === 429 ? 429 : 502 });
+    if (!response.ok) {
+      const raw = await response.text();
+      let providerMessage = "";
+      try {
+        const providerPayload = JSON.parse(raw);
+        providerMessage = providerPayload?.error?.message || providerPayload?.message || "";
+      } catch {
+        providerMessage = raw;
+      }
+      // Return a short, credential-safe diagnostic so the UI can show the actual provider failure.
+      providerMessage = String(providerMessage).replace(/Bearer\\s+\\S+/gi, "[redacted]").replace(/sk-[A-Za-z0-9_-]+/g, "[redacted]").slice(0, 240);
+      console.error("Physical AI provider rejected request:", response.status, providerMessage || "No provider detail");
+      return NextResponse.json(
+        { error: "AI provider rejected the request.", code: `PROVIDER_HTTP_${response.status}`, detail: providerMessage || "No error details were returned by the provider." },
+        { status: response.status === 429 ? 429 : 502 },
+      );
+    }
     const payload = await response.json();
     const content = payload.choices?.[0]?.message?.content;
-    if (typeof content !== "string") return NextResponse.json({ error: "AI returned an empty plan." }, { status: 502 });
-    const mission = missionSchema.parse(JSON.parse(content));
-    return NextResponse.json({ mission });
+    if (typeof content !== "string") {
+      console.error("Physical AI provider response did not contain message content.");
+      return NextResponse.json({ error: "AI provider returned an unexpected response.", code: "PROVIDER_EMPTY_CONTENT" }, { status: 502 });
+    }
+    let parsedContent: unknown;
+    try {
+      parsedContent = JSON.parse(content);
+    } catch {
+      console.error("Physical AI provider returned non-JSON mission content.");
+      return NextResponse.json({ error: "AI provider returned an invalid mission format.", code: "PROVIDER_INVALID_JSON" }, { status: 502 });
+    }
+    const validation = missionSchema.safeParse(parsedContent);
+    if (!validation.success) {
+      console.error("Physical AI provider mission schema validation failed.");
+      return NextResponse.json({ error: "AI provider response did not match the mission format.", code: "PROVIDER_SCHEMA_MISMATCH" }, { status: 502 });
+    }
+    return NextResponse.json({ mission: validation.data });
   } catch (error) {
     if (error instanceof z.ZodError || error instanceof SyntaxError) return NextResponse.json({ error: "Invalid mission request or response." }, { status: 400 });
     console.error("Physical AI Copilot failed:", error instanceof Error ? error.name : "unknown");
