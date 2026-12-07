@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import ThreeViewport from "./ThreeViewport";
 import {
   Box, Circle, Cylinder, Hand, Play, Pause, RotateCcw, Save,
@@ -15,7 +15,6 @@ const initial: SceneObject[] = [
   { id: 2, name: "Blue Cube", kind: "cube", x: 0.28, y: 0.035, z: -0.14, size: 0.07, color: "#38bdf8" },
   { id: 3, name: "Cylinder", kind: "cylinder", x: 0.13, y: 0.035, z: -0.23, size: 0.065, color: "#a78bfa" },
 ];
-const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 export default function PhysicalAIPlayground() {
   const [objects, setObjects] = useState(initial);
@@ -31,18 +30,6 @@ export default function PhysicalAIPlayground() {
   const update=(patch:Partial<SceneObject>)=>{if(selected!==null)setObjects(p=>p.map(o=>o.id===selected?{...o,...patch}:o));};
   const remove=()=>{setObjects(p=>p.filter(o=>o.id!==selected));setSelected(null);setNotice("Selected object removed");};
   const exportScene=()=>{const data={schema:"physical-ai-scene/v2",createdAt:new Date().toISOString(),robot:{model:"Alexander Koch low_cost_robot",sourceRevision:"0602b0c1e6a67d8f6ab96f81d1378639018d98af",visible:showRobot,jointAngles:angles},objects};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="physical-ai-scene.json";a.click();URL.revokeObjectURL(url);setNotice("Scene exported as JSON");};
-  const pointerDown=(e:React.PointerEvent<HTMLCanvasElement>)=>{e.currentTarget.setPointerCapture(e.pointerId);const rect=e.currentTarget.getBoundingClientRect();const x=e.clientX-rect.left,y=e.clientY-rect.top;
-    if(selected!==null && tool==="move"){drag.current={x,y,mode:"object",id:selected};}
-    else drag.current={x,y,mode:"orbit",id:null};
-  };
-  const pointerMove=(e:React.PointerEvent<HTMLCanvasElement>)=>{if(!drag.current)return;const dx=e.clientX-drag.current.x,dy=e.clientY-drag.current.y;
-    if(drag.current.mode==="orbit")setCamera(c=>({...c,yaw:c.yaw-dx*.008,pitch:clamp(c.pitch+dy*.006,.12,1.35)}));
-    else if(drag.current.id!==null)setObjects(p=>p.map(o=>o.id===drag.current?.id?{...o,x:o.x+dx*.018,z:o.z+dy*.018}:o));
-    drag.current.x=e.clientX;drag.current.y=e.clientY;
-  };
-  const pointerUp=()=>{drag.current=null;};
-  const wheel=(e:React.WheelEvent<HTMLCanvasElement>)=>setCamera(c=>({...c,distance:clamp(c.distance+e.deltaY*.012,5,26)}));
-
   return <main className="mx-auto w-full max-w-[1800px] px-3 py-5 text-slate-100 sm:px-6">
     <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
       <div><div className="flex items-center gap-2 text-[10px] uppercase tracking-[.24em] text-orange-400"><span className="h-2 w-2 rounded-full bg-emerald-400"/>Physical AI / Simulation</div><h1 className="mt-1 text-3xl font-semibold tracking-tight">Workspace<span className="text-slate-500">.</span></h1></div>
@@ -68,8 +55,6 @@ export default function PhysicalAIPlayground() {
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-3 py-2">
           <div className="flex items-center gap-2 text-xs"><Grid3X3 size={14} className="text-emerald-400"/>3D viewport<span className="rounded bg-slate-800 px-2 py-1 text-[9px] text-slate-400">THREE.JS · STL CAD</span></div>
           <div className="flex items-center gap-1">
-            <button onClick={()=>setTool("select")} title="Orbit / select" className={`rounded-md p-2 ${tool==="select"?"bg-orange-500/20 text-orange-300":"text-slate-400 hover:bg-slate-800"}`}><MousePointer2 size={15}/></button>
-            <button onClick={()=>setTool("move")} title="Move selected object" className={`rounded-md p-2 ${tool==="move"?"bg-orange-500/20 text-orange-300":"text-slate-400 hover:bg-slate-800"}`}><Move3D size={15}/></button>
             <button onClick={()=>setShowGrid(v=>!v)} title="Toggle grid" className={`rounded-md p-2 ${showGrid?"text-emerald-300":"text-slate-500"}`}><Grid3X3 size={15}/></button>
             <button onClick={()=>window.dispatchEvent(new Event("physical-ai-reset-camera"))} title="Reset camera" className="rounded-md p-2 text-slate-400 hover:bg-slate-800"><Camera size={15}/></button>
           </div>
