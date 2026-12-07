@@ -4,11 +4,14 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { useEffect, useRef } from "react";
+import { createUnitreeG1PolicyRuntime } from "./UnitreeG1PolicyRuntime";
 
 type Item = { id: number; kind: "cube" | "sphere" | "cylinder"; x: number; y: number; z: number; size: number; color: string; rotationY?: number };
 type Props = {
   robotType: "arm" | "unitree-g1";
   running: boolean;
+  driveKeys: { forward: boolean; back: boolean; left: boolean; right: boolean; turnLeft: boolean; turnRight: boolean };
+  onRuntimeStatus?: (status: string) => void;
   robotPose: { x: number; z: number; yaw: number };
   objects: Item[];
   selected: number | null;
@@ -91,158 +94,11 @@ async function loadCadPart(THREE: any, filename: string) {
 const UNITREE_G1_REVISION = "de7f712acbe0b9dde77ca4e1c35183396c2a9b82";
 const UNITREE_G1_ROOT = `https://cdn.jsdelivr.net/gh/unitreerobotics/unitree_ros@${UNITREE_G1_REVISION}/robots/g1_description`;
 
-async function loadUnitreeG1(THREE: any) {
-  const urdfUrls = [
-    `${UNITREE_G1_ROOT}/g1_29dof_mode_11.urdf`,
-    `https://raw.githubusercontent.com/unitreerobotics/unitree_ros/${UNITREE_G1_REVISION}/robots/g1_description/g1_29dof_mode_11.urdf`,
-  ];
-  let xmlText = "";
-  let lastError = "No URDF source attempted";
-  for (const url of urdfUrls) {
-    try {
-      const response = await fetch(url, { mode: "cors", cache: "force-cache" });
-      if (response.ok) {
-        xmlText = await response.text();
-        break;
-      }
-      lastError = `${url}: HTTP ${response.status}`;
-    } catch (error) {
-      lastError = error instanceof Error ? error.message : String(error);
-    }
-  }
-  if (!xmlText) throw new Error(`Unitree G1 URDF could not be loaded. ${lastError}`);
-
-  const documentXml = new DOMParser().parseFromString(xmlText, "application/xml");
-  if (documentXml.querySelector("parsererror")) throw new Error("Unitree G1 URDF XML is invalid");
-  const links = Array.from(documentXml.querySelectorAll("robot > link")) as Element[];
-  const joints = Array.from(documentXml.querySelectorAll("robot > joint")) as Element[];
-  const visualRecords: Array<{ link: string; filename: string; xyz: number[]; rpy: number[]; material: string; scale: number[] }> = [];
-  const meshFiles = new Set<string>();
-  const readVector = (value: string | null, fallback = [0, 0, 0]) => {
-    if (!value) return fallback;
-    const values = value.trim().split(/\s+/).map(Number);
-    return values.length === 3 && values.every(Number.isFinite) ? values : fallback;
-  };
-
-  for (const link of links) {
-    const linkName = link.getAttribute("name") ?? "";
-    for (const visual of Array.from(link.children).filter((node) => node.tagName === "visual")) {
-      const mesh = visual.querySelector("geometry > mesh");
-      if (!mesh) continue;
-      const filename = mesh.getAttribute("filename");
-      if (!filename) continue;
-      const origin = visual.querySelector("origin");
-      const material = visual.querySelector("material")?.getAttribute("name") ?? "white";
-      const scale = readVector(mesh.getAttribute("scale"), [1, 1, 1]);
-      const record = {
-        link: linkName,
-        filename: filename.split("/").pop() ?? filename,
-        xyz: readVector(origin?.getAttribute("xyz") ?? null),
-        rpy: readVector(origin?.getAttribute("rpy") ?? null),
-        material,
-        scale,
-      };
-      visualRecords.push(record);
-      meshFiles.add(record.filename);
-    }
-  }
-  if (!visualRecords.length) throw new Error("Unitree G1 URDF contains no visual STL meshes");
-
-  const geometryEntries = await Promise.all(Array.from(meshFiles).map(async (filename) => {
-    const urls = [
-      `${UNITREE_G1_ROOT}/meshes/${filename}`,
-      `https://raw.githubusercontent.com/unitreerobotics/unitree_ros/${UNITREE_G1_REVISION}/robots/g1_description/meshes/${filename}`,
-    ];
-    let last = "No mesh source attempted";
-    for (const url of urls) {
-      try {
-        const response = await fetch(url, { mode: "cors", cache: "force-cache" });
-        if (!response.ok) {
-          last = `${url}: HTTP ${response.status}`;
-          continue;
-        }
-        return [filename, parseSTL(THREE, await response.arrayBuffer())] as const;
-      } catch (error) {
-        last = error instanceof Error ? error.message : String(error);
-      }
-    }
-    throw new Error(`Unitree G1 mesh ${filename} failed to load. ${last}`);
-  }));
-  const geometries = new Map<string, any>(geometryEntries);
-  const materials = {
-    dark: new THREE.MeshStandardMaterial({ color: "#333941", metalness: 0.34, roughness: 0.48 }),
-    white: new THREE.MeshStandardMaterial({ color: "#c4cbd3", metalness: 0.28, roughness: 0.4 }),
-  };
-  const linkGroups = new Map<string, any>();
-  for (const link of links) {
-    const name = link.getAttribute("name") ?? "";
-    const group = new THREE.Group();
-    group.name = name;
-    linkGroups.set(name, group);
-  }
-
-  for (const visual of visualRecords) {
-    const parent = linkGroups.get(visual.link);
-    const geometry = geometries.get(visual.filename);
-    if (!parent || !geometry) continue;
-    const mesh = new THREE.Mesh(geometry, visual.material === "dark" ? materials.dark : materials.white);
-    mesh.position.set(visual.xyz[0], visual.xyz[1], visual.xyz[2]);
-    mesh.rotation.set(visual.rpy[0], visual.rpy[1], visual.rpy[2], "XYZ");
-    mesh.scale.set(visual.scale[0], visual.scale[1], visual.scale[2]);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    parent.add(mesh);
-  }
-
-  const jointPivots = new Map<string, any>();
-  const childLinks = new Set<string>();
-  for (const joint of joints) {
-    const parentName = joint.querySelector("parent")?.getAttribute("link") ?? "";
-    const childName = joint.querySelector("child")?.getAttribute("link") ?? "";
-    const parent = linkGroups.get(parentName);
-    const child = linkGroups.get(childName);
-    if (!parent || !child || !parentName || !childName) continue;
-    const origin = joint.querySelector("origin");
-    const originFrame = new THREE.Group();
-    const xyz = readVector(origin?.getAttribute("xyz") ?? null);
-    const rpy = readVector(origin?.getAttribute("rpy") ?? null);
-    originFrame.position.set(xyz[0], xyz[1], xyz[2]);
-    originFrame.rotation.set(rpy[0], rpy[1], rpy[2], "XYZ");
-    parent.add(originFrame);
-
-    const kind = joint.getAttribute("type") ?? "fixed";
-    if (kind === "revolute" || kind === "continuous") {
-      const pivot = new THREE.Group();
-      const axis = readVector(joint.querySelector("axis")?.getAttribute("xyz") ?? null, [0, 0, 1]);
-      pivot.userData.axis = new THREE.Vector3(axis[0], axis[1], axis[2]).normalize();
-      pivot.name = joint.getAttribute("name") ?? "joint";
-      originFrame.add(pivot);
-      pivot.add(child);
-      jointPivots.set(pivot.name, pivot);
-    } else {
-      originFrame.add(child);
-    }
-    childLinks.add(childName);
-  }
-
-  const model = new THREE.Group();
-  model.name = "Unitree G1 · official URDF visual CAD";
-  for (const [name, group] of linkGroups) {
-    if (!childLinks.has(name)) model.add(group);
-  }
-  return {
-    group: model,
-    joints: jointPivots,
-    geometries: Array.from(geometries.values()),
-    materials: Object.values(materials),
-    meshCount: geometries.size,
-    visualCount: visualRecords.length,
-  };
-}
-
 export default function ThreeViewport({
   robotType,
   running,
+  driveKeys,
+  onRuntimeStatus,
   robotPose,
   objects,
   selected,
@@ -255,8 +111,8 @@ export default function ThreeViewport({
   showRobot,
 }: Props) {
   const host = useRef<HTMLDivElement>(null);
-  const latest = useRef({ robotType, running, robotPose, objects, selected, onSelect, onMove, onTransform, transformMode, angles, showGrid, showRobot });
-  latest.current = { robotType, running, robotPose, objects, selected, onSelect, onMove, onTransform, transformMode, angles, showGrid, showRobot };
+  const latest = useRef({ robotType, running, driveKeys, robotPose, objects, selected, onSelect, onMove, onTransform, transformMode, angles, showGrid, showRobot, onRuntimeStatus });
+  latest.current = { robotType, running, driveKeys, robotPose, objects, selected, onSelect, onMove, onTransform, transformMode, angles, showGrid, showRobot, onRuntimeStatus };
 
   useEffect(() => {
     let alive = true;
@@ -322,41 +178,92 @@ export default function ThreeViewport({
         const robot = new THREE.Group();
         scene.add(robot);
         let robotJoints: any[] = [];
-        let humanoidGaitJoints = new Map<string, any>();
-        const gaitJointNames = [
-          "left_hip_pitch_joint", "left_hip_roll_joint", "left_knee_joint", "left_ankle_pitch_joint",
-          "right_hip_pitch_joint", "right_hip_roll_joint", "right_knee_joint", "right_ankle_pitch_joint",
-          "left_shoulder_pitch_joint", "right_shoulder_pitch_joint", "left_elbow_joint", "right_elbow_joint",
-          "waist_yaw_joint",
-        ];
+        let humanoidRuntime: any = null;
+        let humanoidWorld: any = null;
+        let humanoidParts: Array<[number, any]> = [];
+        let humanoidStatusReported = false;
+
+        const geometryFromModel = (meshId: number) => {
+          const vertexStart = humanoidRuntime.model.mesh_vertadr[meshId];
+          const faceStart = humanoidRuntime.model.mesh_faceadr[meshId];
+          const faceCount = humanoidRuntime.model.mesh_facenum[meshId];
+          const sourceVertices = humanoidRuntime.model.mesh_vert;
+          const sourceFaces = humanoidRuntime.model.mesh_face;
+          const vertices = new Float32Array(faceCount * 9);
+          for (let face = 0; face < faceCount; face += 1) {
+            for (let vertex = 0; vertex < 3; vertex += 1) {
+              const sourceIndex = sourceFaces[(faceStart + face) * 3 + vertex];
+              const point = (vertexStart + sourceIndex) * 3;
+              vertices.set(
+                [sourceVertices[point], sourceVertices[point + 1], sourceVertices[point + 2]],
+                face * 9 + vertex * 3,
+              );
+            }
+          }
+          const geometry = new THREE.BufferGeometry();
+          geometry.setAttribute("position", new THREE.BufferAttribute(vertices, 3));
+          geometry.computeVertexNormals();
+          geometry.computeBoundingSphere();
+          return geometry;
+        };
+
+        const createHumanoidView = () => {
+          const sim = humanoidRuntime;
+          const model = sim.model;
+          const world = new THREE.Group();
+          // MuJoCo is Z-up; the Studio's Three.js scene is Y-up.
+          world.rotation.x = -Math.PI / 2;
+          const geometries = new Map<number, any>();
+          const materials = new Map<string, any>();
+          const parts: Array<[number, any]> = [];
+          const meshType = 7;
+          const visualGroup = 2;
+          for (let geom = 0; geom < model.ngeom; geom += 1) {
+            if (model.geom_type[geom] !== meshType || model.geom_group[geom] !== visualGroup) continue;
+            const meshId = model.geom_dataid[geom];
+            if (!geometries.has(meshId)) geometries.set(meshId, geometryFromModel(meshId));
+            const materialId = model.geom_matid[geom];
+            const rgbaSource = materialId >= 0 ? model.mat_rgba : model.geom_rgba;
+            const rgbaOffset = (materialId >= 0 ? materialId : geom) * 4;
+            const rgb = [rgbaSource[rgbaOffset], rgbaSource[rgbaOffset + 1], rgbaSource[rgbaOffset + 2]];
+            const materialKey = rgb.map((value: number) => value.toFixed(3)).join(",");
+            if (!materials.has(materialKey)) {
+              const dark = rgb[0] < 0.4;
+              materials.set(materialKey, new THREE.MeshStandardMaterial({
+                color: new THREE.Color(rgb[0], rgb[1], rgb[2]),
+                metalness: dark ? 0.15 : 0.4,
+                roughness: dark ? 0.5 : 0.32,
+              }));
+            }
+            const mesh = new THREE.Mesh(geometries.get(meshId), materials.get(materialKey));
+            mesh.matrixAutoUpdate = false;
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            world.add(mesh);
+            parts.push([geom, mesh]);
+          }
+          if (!parts.length) throw new Error("MuJoCo G1 model has no visual mesh geoms.");
+          ownedGeometries.push(...geometries.values());
+          ownedMaterials.push(...materials.values());
+          scene.add(world);
+          humanoidWorld = world;
+          humanoidParts = parts;
+          return world;
+        };
 
         if (latest.current.robotType === "unitree-g1") {
-          const model = await loadUnitreeG1(THREE);
+          robot.name = "Unitree G1 · MuJoCo + 29-DoF velocity policy";
+          const sim = await createUnitreeG1PolicyRuntime();
           if (!alive) {
-            model.geometries.forEach((geometry: any) => geometry.dispose());
-            model.materials.forEach((material: any) => material.dispose());
+            sim.dispose();
             return;
           }
-          robot.name = "Unitree G1 Humanoid";
-          robot.add(model.group);
-          // Unitree URDF is Z-up; Three.js workspace is Y-up. The pelvis is placed at standing height.
-          robot.rotation.x = -Math.PI / 2;
-          robot.position.set(latest.current.robotPose.x, 0.82, latest.current.robotPose.z);
-          ownedGeometries.push(...model.geometries);
-          ownedMaterials.push(...model.materials);
-          const controlledNames = [
-            "left_shoulder_pitch_joint",
-            "right_shoulder_pitch_joint",
-            "left_elbow_joint",
-            "right_elbow_joint",
-            "waist_yaw_joint",
-          ];
-          robotJoints = controlledNames
-            .map((name) => model.joints.get(name))
-            .filter(Boolean);
-          humanoidGaitJoints = new Map(gaitJointNames.map((name) => [name, model.joints.get(name)]).filter((entry) => Boolean(entry[1])) as [string, any][]);
-          scene.userData.robotModelStatus = `Unitree G1 29-DoF URDF · ${model.meshCount} meshes · ${model.visualCount} visuals`;
-          camera.position.set(1.12, 1.12, 1.38);
+          humanoidRuntime = sim;
+          createHumanoidView();
+          const qpos = sim.data.qpos;
+          camera.position.set(qpos[0] + 1.35, qpos[2] + 0.7, -qpos[1] + 1.55);
+          scene.userData.robotModelStatus = "Unitree G1 · MuJoCo dynamics · 29-DoF RL policy";
+          if (latest.current.onRuntimeStatus) latest.current.onRuntimeStatus("MuJoCo WASM ready · Unitree G1 policy loaded");
         } else {
           const entries = Object.entries(CAD_PARTS);
           const cadGeometries = await Promise.all(
@@ -420,7 +327,36 @@ export default function ThreeViewport({
           robotJoints = [j1, j2, j3, j4, j5];
         }
 
-        // Render real ROS LaserScan and OccupancyGrid messages in the browser.
+        function orbitTargetAfterLoad() {
+          orbit.target.set(0, 0.78, 0);
+          const offset = camera.position.clone().sub(orbit.target);
+          orbit.radius = offset.length();
+          orbit.theta = Math.atan2(offset.x, offset.z);
+          orbit.phi = Math.acos(offset.y / orbit.radius);
+        }
+
+        function updateHumanoidMeshes() {
+          if (!humanoidRuntime || !humanoidWorld) return;
+          const data = humanoidRuntime.data;
+          const positions = data.geom_xpos;
+          const rotations = data.geom_xmat;
+          for (const [geom, mesh] of humanoidParts) {
+            const r = geom * 9;
+            const p = geom * 3;
+            mesh.matrix.set(
+              rotations[r], rotations[r + 1], rotations[r + 2], positions[p],
+              rotations[r + 3], rotations[r + 4], rotations[r + 5], positions[p + 1],
+              rotations[r + 6], rotations[r + 7], rotations[r + 8], positions[p + 2],
+              0, 0, 0, 1,
+            );
+            mesh.matrixWorldNeedsUpdate = true;
+          }
+          const rootX = data.qpos[0];
+          const rootY = data.qpos[1];
+          const rootZ = data.qpos[2];
+          orbit.target.set(rootX, rootZ * 0.86, -rootY);
+        }
+// Render real ROS LaserScan and OccupancyGrid messages in the browser.
         const lidarMaterial = new THREE.PointsMaterial({ color: "#22d3ee", size: 0.018, sizeAttenuation: true });
         ownedMaterials.push(lidarMaterial);
         lidarPoints = new THREE.Points(new THREE.BufferGeometry(), lidarMaterial);
@@ -714,63 +650,80 @@ export default function ThreeViewport({
           }
 
           grid.visible = current.showGrid;
-          robot.visible = current.showRobot;
+          robot.visible = current.robotType === "arm" && current.showRobot;
           if (current.robotType === "unitree-g1") {
-            robot.position.set(current.robotPose.x, 0.82, current.robotPose.z);
-            robot.rotation.set(-Math.PI / 2, current.robotPose.yaw, 0);
-          }
-          robotJoints.forEach((pivot, index) => {
-            const degrees = current.angles[index] ?? 0;
-            const radians = (degrees * Math.PI) / 180;
-            pivot.quaternion.setFromAxisAngle(pivot.userData.axis, radians);
-          });
-
-          // Animate the official Unitree URDF leg/arm joints as an articulated gait preview.
-          // This drives the actual knee, hip, ankle and shoulder pivots; it is not a physics-based balance controller.
-          if (current.robotType === "arm" && current.running) {
-            // Joint-space demonstration on the original Koch CAD pivots (not a second proxy arm).
-            const phase = (performance.now() / 1000) * Math.PI * 2 * 0.32;
-            const motion = [
-              0.42 * Math.sin(phase),
-              0.32 + 0.18 * Math.sin(phase - 0.7),
-              -0.82 - 0.26 * Math.sin(phase - 0.7),
-              0.24 + 0.18 * Math.sin(phase + 0.5),
-              -0.72,
-            ];
+            humanoidWorld?.visible === current.showRobot;
+            if (humanoidWorld) humanoidWorld.visible = current.showRobot;
+            if (humanoidRuntime) {
+              const keys = current.driveKeys;
+              const forward = Number(keys.forward) - Number(keys.back);
+              const lateral = Number(keys.left) - Number(keys.right);
+              const turn = Number(keys.turnLeft) - Number(keys.turnRight);
+              const desired = { forward: 0, lateral: 0, yaw: 0 };
+              const magnitude = Math.min(1, Math.hypot(forward, lateral));
+              if (magnitude > 0) {
+                const direction = Math.atan2(lateral, forward);
+                desired.forward = magnitude * Math.cos(direction) * 0.75;
+                desired.lateral = magnitude * Math.sin(direction) * 0.45;
+              }
+              desired.yaw = turn * 0.8;
+              const active = current.running;
+              humanoidRuntime.command.forward = active ? desired.forward : 0;
+              humanoidRuntime.command.lateral = active ? desired.lateral : 0;
+              humanoidRuntime.command.yaw = active ? desired.yaw : 0;
+            }
+          } else {
+            robot.visible = current.showRobot;
             robotJoints.forEach((pivot, index) => {
-              if (motion[index] !== undefined) pivot.quaternion.setFromAxisAngle(pivot.userData.axis, motion[index]);
+              const degrees = current.angles[index] ?? 0;
+              const radians = (degrees * Math.PI) / 180;
+              pivot.quaternion.setFromAxisAngle(pivot.userData.axis, radians);
             });
-          }
-
-          if (current.robotType === "unitree-g1" && current.running) {
-            const phase = (performance.now() / 1000) * Math.PI * 2 * 0.9;
-            const left = Math.sin(phase);
-            const right = Math.sin(phase + Math.PI);
-            const gait: Record<string, number> = {
-              left_hip_pitch_joint: 0.24 * left,
-              right_hip_pitch_joint: 0.24 * right,
-              left_hip_roll_joint: 0.035 * Math.cos(phase),
-              right_hip_roll_joint: -0.035 * Math.cos(phase),
-              left_knee_joint: 0.62 * Math.max(0, -left),
-              right_knee_joint: 0.62 * Math.max(0, -right),
-              left_ankle_pitch_joint: -0.18 * left,
-              right_ankle_pitch_joint: -0.18 * right,
-              left_shoulder_pitch_joint: -0.20 * right,
-              right_shoulder_pitch_joint: -0.20 * left,
-              left_elbow_joint: -0.28,
-              right_elbow_joint: -0.28,
-              waist_yaw_joint: 0.035 * Math.sin(phase * 0.5),
-            };
-            for (const [name, angle] of Object.entries(gait)) {
-              const pivot = humanoidGaitJoints.get(name);
-              if (pivot) pivot.quaternion.setFromAxisAngle(pivot.userData.axis, angle);
+            if (current.running) {
+              const phase = (performance.now() / 1000) * Math.PI * 2 * 0.32;
+              const motion = [
+                0.42 * Math.sin(phase),
+                0.32 + 0.18 * Math.sin(phase - 0.7),
+                -0.82 - 0.26 * Math.sin(phase - 0.7),
+                0.24 + 0.18 * Math.sin(phase + 0.5),
+                -0.72,
+              ];
+              robotJoints.forEach((pivot, index) => {
+                if (motion[index] !== undefined) pivot.quaternion.setFromAxisAngle(pivot.userData.axis, motion[index]);
+              });
             }
           }
         };
 
         updateCamera();
+        let simAccumulator = 0;
+        let lastSimFrame = performance.now();
+        let lastStatusFrame = 0;
         const render = () => {
           if (!alive) return;
+          if (humanoidRuntime) {
+            const now = performance.now();
+            const delta = Math.min(0.05, (now - lastSimFrame) / 1000);
+            lastSimFrame = now;
+            simAccumulator += delta;
+            let steps = 0;
+            while (simAccumulator >= humanoidRuntime.config.step_dt && steps < 5) {
+              humanoidRuntime.step();
+              simAccumulator -= humanoidRuntime.config.step_dt;
+              steps += 1;
+            }
+            if (simAccumulator > humanoidRuntime.config.step_dt * 5) simAccumulator = 0;
+            updateHumanoidMeshes();
+            if (now - lastStatusFrame > 250 && latest.current.onRuntimeStatus) {
+              const velocity = humanoidRuntime.velocity;
+              latest.current.onRuntimeStatus(
+                latest.current.running
+                  ? `Unitree RL walking · ${velocity.forward.toFixed(2)} m/s · yaw ${velocity.yaw.toFixed(2)} rad/s`
+                  : `Unitree RL standing · ${velocity.forward.toFixed(2)} m/s · policy stabilizing`,
+              );
+              lastStatusFrame = now;
+            }
+          }
           syncObjects();
           renderer.render(scene, camera);
           frame = requestAnimationFrame(render);
