@@ -5,12 +5,14 @@
 
 import { useEffect, useRef } from "react";
 
-type Item = { id: number; kind: "cube" | "sphere" | "cylinder"; x: number; y: number; z: number; size: number; color: string };
+type Item = { id: number; kind: "cube" | "sphere" | "cylinder"; x: number; y: number; z: number; size: number; color: string; rotationY?: number };
 type Props = {
   objects: Item[];
   selected: number | null;
   onSelect: (id: number | null) => void;
   onMove: (id: number, x: number, z: number) => void;
+  onTransform: (id: number, patch: { rotationY?: number; size?: number }) => void;
+  transformMode: "move" | "rotate" | "scale";
   angles: number[];
   showGrid: boolean;
   showRobot: boolean;
@@ -87,13 +89,15 @@ export default function ThreeViewport({
   selected,
   onSelect,
   onMove,
+  onTransform,
+  transformMode,
   angles,
   showGrid,
   showRobot,
 }: Props) {
   const host = useRef<HTMLDivElement>(null);
-  const latest = useRef({ objects, selected, onSelect, onMove, angles, showGrid, showRobot });
-  latest.current = { objects, selected, onSelect, onMove, angles, showGrid, showRobot };
+  const latest = useRef({ objects, selected, onSelect, onMove, onTransform, transformMode, angles, showGrid, showRobot });
+  latest.current = { objects, selected, onSelect, onMove, onTransform, transformMode, angles, showGrid, showRobot };
 
   useEffect(() => {
     let alive = true;
@@ -231,6 +235,10 @@ export default function ThreeViewport({
           y: 0,
           mode: "orbit" as "orbit" | "move",
           draggingId: null as number | null,
+          dragStartX: 0,
+          dragStartY: 0,
+          startRotation: 0,
+          startScale: 1,
           target: new THREE.Vector3(0, 0.12, 0),
           theta: Math.atan2(camera.position.x, camera.position.z),
           phi: Math.acos(camera.position.y / camera.position.length()),
@@ -267,6 +275,11 @@ export default function ThreeViewport({
             const objectId = intersections[0].object.userData.objectId as number;
             latest.current.onSelect(objectId);
             orbit.draggingId = objectId;
+            orbit.dragStartX = e.clientX;
+            orbit.dragStartY = e.clientY;
+            const selectedObject = latest.current.objects.find((item) => item.id === objectId);
+            orbit.startRotation = selectedObject?.rotationY ?? 0;
+            orbit.startScale = selectedObject?.size ?? 1;
             orbit.mode = "move";
             el.style.cursor = "grabbing";
           } else {
@@ -283,10 +296,16 @@ export default function ThreeViewport({
             orbit.theta -= dx * 0.006;
             orbit.phi = Math.max(0.12, Math.min(1.48, orbit.phi + dy * 0.006));
             updateCamera();
-          } else {
-            setRayFromPointer(e);
-            if (raycaster.ray.intersectPlane(ground, hit)) {
-              if (orbit.draggingId !== null) latest.current.onMove(orbit.draggingId, hit.x, hit.z);
+          } else if (orbit.draggingId !== null) {
+            const mode = latest.current.transformMode;
+            if (mode === "move") {
+              setRayFromPointer(e);
+              if (raycaster.ray.intersectPlane(ground, hit)) latest.current.onMove(orbit.draggingId, hit.x, hit.z);
+            } else if (mode === "rotate") {
+              latest.current.onTransform(orbit.draggingId, { rotationY: orbit.startRotation + (e.clientX - orbit.dragStartX) * 0.012 });
+            } else {
+              const scale = Math.max(0.02, Math.min(0.3, orbit.startScale + (orbit.dragStartY - e.clientY) * 0.001));
+              latest.current.onTransform(orbit.draggingId, { size: scale });
             }
           }
           orbit.x = e.clientX;
@@ -356,6 +375,7 @@ export default function ThreeViewport({
               scene.add(mesh);
             }
             mesh.position.set(o.x, o.y, o.z);
+            mesh.rotation.y = o.rotationY ?? 0;
             mesh.scale.setScalar(o.size);
             mesh.material.color.set(o.color);
             mesh.material.emissive.set(current.selected === o.id ? "#3b2415" : "#000000");

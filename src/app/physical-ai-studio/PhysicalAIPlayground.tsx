@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 
 type Kind = "cube" | "sphere" | "cylinder";
-type SceneObject = { id: number; name: string; kind: Kind; x: number; y: number; z: number; size: number; color: string };
+type SceneObject = { id: number; name: string; kind: Kind; x: number; y: number; z: number; size: number; color: string; rotationY?: number };
 const palette = ["#f97316", "#38bdf8", "#a78bfa", "#34d399", "#facc15"];
 const initial: SceneObject[] = [
   { id: 1, name: "Orange Cube", kind: "cube", x: 0.19, y: 0.035, z: 0.16, size: 0.07, color: "#f97316" },
@@ -28,6 +28,7 @@ export default function PhysicalAIPlayground() {
   const [notice, setNotice] = useState("Ready · local 3D scene");
   const [showGrid, setShowGrid] = useState(true);
   const [showRobot, setShowRobot] = useState(true);
+  const [transformMode, setTransformMode] = useState<"move" | "rotate" | "scale">("move");
   const objectsRef = useRef(objects);
   objectsRef.current = objects;
   const pinchRef = useRef(false);
@@ -112,11 +113,12 @@ export default function PhysicalAIPlayground() {
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-3 py-2">
           <div className="flex items-center gap-2 text-xs"><Grid3X3 size={14} className="text-emerald-400"/>3D viewport<span className="rounded bg-slate-800 px-2 py-1 text-[9px] text-slate-400">THREE.JS · STL CAD</span><span className="hidden rounded bg-emerald-500/10 px-2 py-1 text-[9px] text-emerald-300 sm:inline">Drag objects to move</span></div>
           <div className="flex items-center gap-1">
+            {(["move","rotate","scale"] as const).map((mode) => <button key={mode} onClick={()=>setTransformMode(mode)} className={"rounded-md px-2 py-1 text-[10px] capitalize " + (transformMode===mode?"bg-orange-500 text-white":"text-slate-400 hover:bg-slate-800")} title={"Transform: "+mode}>{mode}</button>)}
             <button onClick={()=>setShowGrid(v=>!v)} title="Toggle grid" className={`rounded-md p-2 ${showGrid?"text-emerald-300":"text-slate-500"}`}><Grid3X3 size={15}/></button>
             <button onClick={()=>window.dispatchEvent(new Event("physical-ai-reset-camera"))} title="Reset camera" className="rounded-md p-2 text-slate-400 hover:bg-slate-800"><Camera size={15}/></button>
           </div>
         </div>
-        <ThreeViewport objects={objects} selected={selected} onSelect={setSelected} onMove={(id,x,z)=>setObjects(p=>p.map(o=>o.id===id?{...o,x,z}:o))} angles={angles} showGrid={showGrid} showRobot={showRobot} />
+        <ThreeViewport transformMode={transformMode} objects={objects} selected={selected} onTransform={(id,patch)=>setObjects(items=>items.map(item=>item.id===id?{...item,...patch}:item))} onSelect={setSelected} onMove={(id,x,z)=>setObjects(p=>p.map(o=>o.id===id?{...o,x,z}:o))} angles={angles} showGrid={showGrid} showRobot={showRobot} />
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 px-3 py-2 text-[10px] text-slate-500"><span aria-live="polite">{notice}</span><span>{objects.length} objects · {running?"Scene play active":"Paused"} · Koch CAD model</span></div>
       </section>
       <aside className="studio-panel space-y-3 rounded-xl border border-slate-800 bg-slate-900/90 p-3">
@@ -126,7 +128,8 @@ export default function PhysicalAIPlayground() {
           <div className="mb-3 text-sm font-medium">{chosen.name}</div>
           <label className="mb-3 block text-[10px] text-slate-400">Name<input value={chosen.name} onChange={e=>update({name:e.target.value})} className="mt-1 w-full rounded-md border border-slate-700 bg-slate-900 px-2 py-2 text-xs text-white"/></label>
           <label className="mb-4 block text-[10px] text-slate-400">Color<input type="color" value={chosen.color} onChange={e=>update({color:e.target.value})} className="mt-1 h-8 w-full cursor-pointer rounded border border-slate-700 bg-slate-900"/></label>
-          {(["x","y","z","size"] as const).map(k=><label key={k} className="mb-3 block text-[10px] text-slate-400"><span className="mb-1 flex justify-between uppercase"><span>{k==="size"?"Scale":`Position · ${k}`}</span><span className="font-mono text-slate-200">{chosen[k].toFixed(2)}</span></span><input type="range" min={k==="size"?.02:-.8} max={k==="size"?.3:.8} step=".005" value={chosen[k]} onChange={e=>update({[k]:Number(e.target.value)})} className="w-full accent-orange-400"/></label>)}
+          {(["x","y","z","size"] as const).map(k=><label key={k} className="mb-3 block text-[10px] text-slate-400"><span className="mb-1 flex justify-between uppercase"><span>{k==="size"?"Scale":`Position · ${k}`}</span><span className="font-mono text-slate-200">{chosen[k].toFixed(2)}
+          <label className="mb-3 block text-[10px] text-slate-400">Rotation · Y ({Math.round((chosen.rotationY ?? 0) * 180 / Math.PI)}°)<input type="range" min="-3.14" max="3.14" step=".01" value={chosen.rotationY ?? 0} onChange={e=>update({rotationY:Number(e.target.value)})} className="mt-1 w-full accent-orange-400"/></label></span></span><input type="range" min={k==="size"?.02:-.8} max={k==="size"?.3:.8} step=".005" value={chosen[k]} onChange={e=>update({[k]:Number(e.target.value)})} className="w-full accent-orange-400"/></label>)}
         </div>:<div className="studio-empty-state rounded-lg border border-dashed border-slate-700 p-4 text-xs leading-5 text-slate-500">Select an object from the hierarchy to edit its transform and properties. Scene dimensions are in metres.</div>}
         <div className="studio-card rounded-lg border border-slate-800 bg-slate-950/60 p-3">
           <div className="mb-3 text-[10px] uppercase tracking-widest text-slate-500">Robot joint controls</div>
