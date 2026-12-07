@@ -7,6 +7,8 @@ import { useEffect, useRef } from "react";
 
 type Item = { id: number; kind: "cube" | "sphere" | "cylinder"; x: number; y: number; z: number; size: number; color: string; rotationY?: number };
 type Props = {
+  robotType: "arm" | "unitree-g1";
+  robotPose: { x: number; z: number; yaw: number };
   objects: Item[];
   selected: number | null;
   onSelect: (id: number | null) => void;
@@ -84,7 +86,161 @@ async function loadCadPart(THREE: any, filename: string) {
   throw new Error(`${filename}: all CAD asset sources failed. ${lastError}`);
 }
 
+
+const UNITREE_G1_REVISION = "de7f712acbe0b9dde77ca4e1c35183396c2a9b82";
+const UNITREE_G1_ROOT = `https://cdn.jsdelivr.net/gh/unitreerobotics/unitree_ros@${UNITREE_G1_REVISION}/robots/g1_description`;
+
+async function loadUnitreeG1(THREE: any) {
+  const urdfUrls = [
+    `${UNITREE_G1_ROOT}/g1_29dof_mode_11.urdf`,
+    `https://raw.githubusercontent.com/unitreerobotics/unitree_ros/${UNITREE_G1_REVISION}/robots/g1_description/g1_29dof_mode_11.urdf`,
+  ];
+  let xmlText = "";
+  let lastError = "No URDF source attempted";
+  for (const url of urdfUrls) {
+    try {
+      const response = await fetch(url, { mode: "cors", cache: "force-cache" });
+      if (response.ok) {
+        xmlText = await response.text();
+        break;
+      }
+      lastError = `${url}: HTTP ${response.status}`;
+    } catch (error) {
+      lastError = error instanceof Error ? error.message : String(error);
+    }
+  }
+  if (!xmlText) throw new Error(`Unitree G1 URDF could not be loaded. ${lastError}`);
+
+  const documentXml = new DOMParser().parseFromString(xmlText, "application/xml");
+  if (documentXml.querySelector("parsererror")) throw new Error("Unitree G1 URDF XML is invalid");
+  const links = Array.from(documentXml.querySelectorAll("robot > link")) as Element[];
+  const joints = Array.from(documentXml.querySelectorAll("robot > joint")) as Element[];
+  const visualRecords: Array<{ link: string; filename: string; xyz: number[]; rpy: number[]; material: string; scale: number[] }> = [];
+  const meshFiles = new Set<string>();
+  const readVector = (value: string | null, fallback = [0, 0, 0]) => {
+    if (!value) return fallback;
+    const values = value.trim().split(/\\s+/).map(Number);
+    return values.length === 3 && values.every(Number.isFinite) ? values : fallback;
+  };
+
+  for (const link of links) {
+    const linkName = link.getAttribute("name") ?? "";
+    for (const visual of Array.from(link.children).filter((node) => node.tagName === "visual")) {
+      const mesh = visual.querySelector("geometry > mesh");
+      const filename = mesh?.getAttribute("filename");
+      if (!filename) continue;
+      const origin = visual.querySelector("origin");
+      const material = visual.querySelector("material")?.getAttribute("name") ?? "white";
+      const scale = readVector(mesh.getAttribute("scale"), [1, 1, 1]);
+      const record = {
+        link: linkName,
+        filename: filename.replace(/^meshes\\//, ""),
+        xyz: readVector(origin?.getAttribute("xyz") ?? null),
+        rpy: readVector(origin?.getAttribute("rpy") ?? null),
+        material,
+        scale,
+      };
+      visualRecords.push(record);
+      meshFiles.add(record.filename);
+    }
+  }
+  if (!visualRecords.length) throw new Error("Unitree G1 URDF contains no visual STL meshes");
+
+  const geometryEntries = await Promise.all(Array.from(meshFiles).map(async (filename) => {
+    const urls = [
+      `${UNITREE_G1_ROOT}/meshes/${filename}`,
+      `https://raw.githubusercontent.com/unitreerobotics/unitree_ros/${UNITREE_G1_REVISION}/robots/g1_description/meshes/${filename}`,
+    ];
+    let last = "No mesh source attempted";
+    for (const url of urls) {
+      try {
+        const response = await fetch(url, { mode: "cors", cache: "force-cache" });
+        if (!response.ok) {
+          last = `${url}: HTTP ${response.status}`;
+          continue;
+        }
+        return [filename, parseSTL(THREE, await response.arrayBuffer())] as const;
+      } catch (error) {
+        last = error instanceof Error ? error.message : String(error);
+      }
+    }
+    throw new Error(`Unitree G1 mesh ${filename} failed to load. ${last}`);
+  }));
+  const geometries = new Map<string, any>(geometryEntries);
+  const materials = {
+    dark: new THREE.MeshStandardMaterial({ color: "#333941", metalness: 0.34, roughness: 0.48 }),
+    white: new THREE.MeshStandardMaterial({ color: "#c4cbd3", metalness: 0.28, roughness: 0.4 }),
+  };
+  const linkGroups = new Map<string, any>();
+  for (const link of links) {
+    const name = link.getAttribute("name") ?? "";
+    const group = new THREE.Group();
+    group.name = name;
+    linkGroups.set(name, group);
+  }
+
+  for (const visual of visualRecords) {
+    const parent = linkGroups.get(visual.link);
+    const geometry = geometries.get(visual.filename);
+    if (!parent || !geometry) continue;
+    const mesh = new THREE.Mesh(geometry, visual.material === "dark" ? materials.dark : materials.white);
+    mesh.position.set(visual.xyz[0], visual.xyz[1], visual.xyz[2]);
+    mesh.rotation.set(visual.rpy[0], visual.rpy[1], visual.rpy[2], "XYZ");
+    mesh.scale.set(visual.scale[0], visual.scale[1], visual.scale[2]);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    parent.add(mesh);
+  }
+
+  const jointPivots = new Map<string, any>();
+  const childLinks = new Set<string>();
+  for (const joint of joints) {
+    const parentName = joint.querySelector("parent")?.getAttribute("link") ?? "";
+    const childName = joint.querySelector("child")?.getAttribute("link") ?? "";
+    const parent = linkGroups.get(parentName);
+    const child = linkGroups.get(childName);
+    if (!parent || !child || !parentName || !childName) continue;
+    const origin = joint.querySelector("origin");
+    const originFrame = new THREE.Group();
+    const xyz = readVector(origin?.getAttribute("xyz") ?? null);
+    const rpy = readVector(origin?.getAttribute("rpy") ?? null);
+    originFrame.position.set(xyz[0], xyz[1], xyz[2]);
+    originFrame.rotation.set(rpy[0], rpy[1], rpy[2], "XYZ");
+    parent.add(originFrame);
+
+    const kind = joint.getAttribute("type") ?? "fixed";
+    if (kind === "revolute" || kind === "continuous") {
+      const pivot = new THREE.Group();
+      const axis = readVector(joint.querySelector("axis")?.getAttribute("xyz") ?? null, [0, 0, 1]);
+      pivot.userData.axis = new THREE.Vector3(axis[0], axis[1], axis[2]).normalize();
+      pivot.name = joint.getAttribute("name") ?? "joint";
+      originFrame.add(pivot);
+      pivot.add(child);
+      jointPivots.set(pivot.name, pivot);
+    } else {
+      originFrame.add(child);
+    }
+    childLinks.add(childName);
+  }
+
+  const model = new THREE.Group();
+  model.name = "Unitree G1 · official URDF visual CAD";
+  for (const [name, group] of linkGroups) {
+    if (!childLinks.has(name)) model.add(group);
+  }
+  return {
+    group: model,
+    joints: jointPivots,
+    geometries: Array.from(geometries.values()),
+    materials: Object.values(materials),
+    meshCount: geometries.size,
+    visualCount: visualRecords.length,
+  };
+}
+
 export default function ThreeViewport({
+  robotType,
+  robotPose,
   objects,
   selected,
   onSelect,
@@ -96,8 +252,8 @@ export default function ThreeViewport({
   showRobot,
 }: Props) {
   const host = useRef<HTMLDivElement>(null);
-  const latest = useRef({ objects, selected, onSelect, onMove, onTransform, transformMode, angles, showGrid, showRobot });
-  latest.current = { objects, selected, onSelect, onMove, onTransform, transformMode, angles, showGrid, showRobot };
+  const latest = useRef({ robotType, robotPose, objects, selected, onSelect, onMove, onTransform, transformMode, angles, showGrid, showRobot });
+  latest.current = { robotType, robotPose, objects, selected, onSelect, onMove, onTransform, transformMode, angles, showGrid, showRobot };
 
   useEffect(() => {
     let alive = true;
@@ -160,80 +316,98 @@ export default function ThreeViewport({
         axes.position.set(0.002, 0.002, 0.002);
         scene.add(axes);
 
-        // Load the original low_cost_robot STL CAD link meshes from a pinned source revision.
-        // URDF visual origins and joint transforms are applied below; units remain metres.
-        const entries = Object.entries(CAD_PARTS);
-        const cadGeometries = await Promise.all(
-          entries.map(async ([key, filename]) => {
-            const geometry = await loadCadPart(THREE, filename);
-            return [key, geometry] as const;
-          }),
-        );
-        if (!alive) {
-          cadGeometries.forEach(([, geometry]) => geometry.dispose());
-          return;
-        }
-        const cad = Object.fromEntries(cadGeometries) as Record<string, any>;
-        ownedGeometries.push(...cadGeometries.map(([, geometry]) => geometry));
-
         const robot = new THREE.Group();
-        robot.name = "Alexander Koch low_cost_robot arm (original STL CAD)";
-        // URDF is Z-up; rotate the complete robot frame into Three.js Y-up.
-        robot.rotation.x = -Math.PI / 2;
-        robot.position.set(-0.23, 0, 0);
         scene.add(robot);
+        let robotJoints: any[] = [];
 
-        const cadMaterial = new THREE.MeshStandardMaterial({
-          color: "#aeb8c6",
-          metalness: 0.58,
-          roughness: 0.36,
-        });
-        ownedMaterials.push(cadMaterial);
+        if (latest.current.robotType === "unitree-g1") {
+          const model = await loadUnitreeG1(THREE);
+          if (!alive) {
+            model.geometries.forEach((geometry: any) => geometry.dispose());
+            model.materials.forEach((material: any) => material.dispose());
+            return;
+          }
+          robot.name = "Unitree G1 Humanoid";
+          robot.add(model.group);
+          // Unitree URDF is Z-up; Three.js workspace is Y-up. The pelvis is placed at standing height.
+          robot.rotation.x = -Math.PI / 2;
+          robot.position.set(latest.current.robotPose.x, 0.82, latest.current.robotPose.z);
+          ownedGeometries.push(...model.geometries);
+          ownedMaterials.push(...model.materials);
+          const controlledNames = [
+            "left_shoulder_pitch_joint",
+            "right_shoulder_pitch_joint",
+            "left_elbow_joint",
+            "right_elbow_joint",
+            "waist_yaw_joint",
+          ];
+          robotJoints = controlledNames
+            .map((name) => model.joints.get(name))
+            .filter(Boolean);
+          scene.userData.robotModelStatus = `Unitree G1 29-DoF URDF · ${model.meshCount} meshes · ${model.visualCount} visuals`;
+          camera.position.set(1.65, 1.28, 1.9);
+        } else {
+          const entries = Object.entries(CAD_PARTS);
+          const cadGeometries = await Promise.all(
+            entries.map(async ([key, filename]) => {
+              const geometry = await loadCadPart(THREE, filename);
+              return [key, geometry] as const;
+            }),
+          );
+          if (!alive) {
+            cadGeometries.forEach(([, geometry]) => geometry.dispose());
+            return;
+          }
+          const cad = Object.fromEntries(cadGeometries) as Record<string, any>;
+          ownedGeometries.push(...cadGeometries.map(([, geometry]) => geometry));
+          robot.name = "Alexander Koch low_cost_robot arm (original STL CAD)";
+          robot.rotation.x = -Math.PI / 2;
+          robot.position.set(-0.23, 0, 0);
 
-        const addPart = (parent: any, geometry: any, xyz: [number, number, number]) => {
-          const mesh = new THREE.Mesh(geometry, cadMaterial);
-          mesh.position.set(...xyz);
-          // Source URDF declares 0.001 scale for STL files exported in millimetres.
-          mesh.scale.setScalar(0.001);
-          mesh.castShadow = true;
-          mesh.receiveShadow = true;
-          parent.add(mesh);
-          return mesh;
-        };
-        const joint = (
-          parent: any,
-          name: string,
-          xyz: [number, number, number],
-          axis: [number, number, number],
-        ) => {
-          const pivot = new THREE.Group();
-          pivot.name = name;
-          pivot.position.set(...xyz);
-          pivot.userData.axis = new THREE.Vector3(...axis).normalize();
-          parent.add(pivot);
-          return pivot;
-        };
+          const cadMaterial = new THREE.MeshStandardMaterial({
+            color: "#aeb8c6",
+            metalness: 0.58,
+            roughness: 0.36,
+          });
+          ownedMaterials.push(cadMaterial);
 
-        addPart(robot, cad.base, [0, 0, 0]);
+          const addPart = (parent: any, geometry: any, xyz: [number, number, number]) => {
+            const mesh = new THREE.Mesh(geometry, cadMaterial);
+            mesh.position.set(...xyz);
+            mesh.scale.setScalar(0.001);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            parent.add(mesh);
+            return mesh;
+          };
+          const joint = (
+            parent: any,
+            name: string,
+            xyz: [number, number, number],
+            axis: [number, number, number],
+          ) => {
+            const pivot = new THREE.Group();
+            pivot.name = name;
+            pivot.position.set(...xyz);
+            pivot.userData.axis = new THREE.Vector3(...axis).normalize();
+            parent.add(pivot);
+            return pivot;
+          };
 
-        // Exact parent/child joint origins and mesh visual origins from low-cost-arm.urdf.
-        const j1 = joint(robot, "Revolute 2 · base", [0.00025, 0.06875, 0.0409], [0, 0, 1]);
-        addPart(j1, cad.shoulderBase, [-0.00025, -0.06875, -0.0409]);
-
-        const j2 = joint(j1, "Revolute 3 · shoulder", [0.0192, 0.0002, 0.01425], [1, 0, 0]);
-        addPart(j2, cad.upperArm, [-0.01945, -0.06895, -0.05515]);
-
-        const j3 = joint(j2, "Revolute 5 · elbow", [-0.03375, 0.0148, 0.1083], [1, 0, 0]);
-        addPart(j3, cad.forearm, [0.0143, -0.08375, -0.16345]);
-
-        const j4 = joint(j3, "Revolute 6 · wrist", [0.013407, 0.044938, -0.000013], [0, -1, 0]);
-        addPart(j4, cad.gripperStaticPt1, [0.000893, -0.128688, -0.163437]);
-        addPart(j4, cad.gripperStaticPt2, [0.000893, -0.128688, -0.163437]);
-
-        const j5 = joint(j4, "Revolute 7 · gripper", [-0.00755, 0.01299, 0.01425], [0, 0, -1]);
-        addPart(j5, cad.gripperMoving, [0.008443, -0.141678, -0.177687]);
-
-        const robotJoints = [j1, j2, j3, j4, j5];
+          addPart(robot, cad.base, [0, 0, 0]);
+          const j1 = joint(robot, "Revolute 2 · base", [0.00025, 0.06875, 0.0409], [0, 0, 1]);
+          addPart(j1, cad.shoulderBase, [-0.00025, -0.06875, -0.0409]);
+          const j2 = joint(j1, "Revolute 3 · shoulder", [0.0192, 0.0002, 0.01425], [1, 0, 0]);
+          addPart(j2, cad.upperArm, [-0.01945, -0.06895, -0.05515]);
+          const j3 = joint(j2, "Revolute 5 · elbow", [-0.03375, 0.0148, 0.1083], [1, 0, 0]);
+          addPart(j3, cad.forearm, [0.0143, -0.08375, -0.16345]);
+          const j4 = joint(j3, "Revolute 6 · wrist", [0.013407, 0.044938, -0.000013], [0, -1, 0]);
+          addPart(j4, cad.gripperStaticPt1, [0.000893, -0.128688, -0.163437]);
+          addPart(j4, cad.gripperStaticPt2, [0.000893, -0.128688, -0.163437]);
+          const j5 = joint(j4, "Revolute 7 · gripper", [-0.00755, 0.01299, 0.01425], [0, 0, -1]);
+          addPart(j5, cad.gripperMoving, [0.008443, -0.141678, -0.177687]);
+          robotJoints = [j1, j2, j3, j4, j5];
+        }
 
         // Render real ROS LaserScan and OccupancyGrid messages in the browser.
         const lidarMaterial = new THREE.PointsMaterial({ color: "#22d3ee", size: 0.018, sizeAttenuation: true });
@@ -452,7 +626,13 @@ export default function ThreeViewport({
           orbit.theta = Math.atan2(0.85, 0.92);
           orbit.phi = Math.acos(0.68 / Math.sqrt(0.85 * 0.85 + 0.68 * 0.68 + 0.92 * 0.92));
           orbit.radius = Math.sqrt(0.85 * 0.85 + 0.68 * 0.68 + 0.92 * 0.92);
-          orbit.target.set(0, 0.12, 0);
+          if (latest.current.robotType === "unitree-g1") {
+            orbit.target.set(0, 0.72, 0);
+            orbit.radius = 2.65;
+          } else {
+            orbit.target.set(0, 0.12, 0);
+            orbit.radius = Math.sqrt(0.85 * 0.85 + 0.68 * 0.68 + 0.92 * 0.92);
+          }
           updateCamera();
         };
         window.addEventListener("physical-ai-reset-camera", resetCamera);
@@ -515,6 +695,10 @@ export default function ThreeViewport({
 
           grid.visible = current.showGrid;
           robot.visible = current.showRobot;
+          if (current.robotType === "unitree-g1") {
+            robot.position.set(current.robotPose.x, 0.82, current.robotPose.z);
+            robot.rotation.set(-Math.PI / 2, current.robotPose.yaw, 0);
+          }
           robotJoints.forEach((pivot, index) => {
             const degrees = current.angles[index] ?? 0;
             const radians = (degrees * Math.PI) / 180;
@@ -547,7 +731,7 @@ export default function ThreeViewport({
           const errorPanel = document.createElement("div");
           errorPanel.setAttribute("role", "alert");
           errorPanel.style.cssText = "padding:24px;color:#fecaca;font:12px/1.6 ui-monospace;white-space:pre-wrap";
-          errorPanel.textContent = `Could not load Koch CAD model.\\n${message}\\nCheck access to cdn.jsdelivr.net and reload.`;
+          errorPanel.textContent = `Could not load the selected robot CAD model.\\n${message}\\nCheck access to cdn.jsdelivr.net and reload.`;
           host.current.appendChild(errorPanel);
         }
         console.error("Physical AI CAD viewport initialization failed", error);
