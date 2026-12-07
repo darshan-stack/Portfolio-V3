@@ -242,6 +242,28 @@ export default function ThreeViewport({
         lidarPoints.name = "ROS LaserScan /scan";
         scene.add(lidarPoints);
 
+        const findTransform = (target: string, source: string) => {
+          if (target === source) return new THREE.Matrix4();
+          const graph = new Map<string, Array<{ frame: string; matrix: any }>>();
+          for (const edge of frameTransforms) {
+            if (!graph.has(edge.child)) graph.set(edge.child, []);
+            if (!graph.has(edge.parent)) graph.set(edge.parent, []);
+            graph.get(edge.child)!.push({ frame: edge.parent, matrix: edge.forward });
+            graph.get(edge.parent)!.push({ frame: edge.child, matrix: edge.inverse });
+          }
+          const queue = [{ frame: source, matrix: new THREE.Matrix4() }];
+          const visited = new Set([source]);
+          while (queue.length) {
+            const current = queue.shift()!;
+            if (current.frame === target) return current.matrix;
+            for (const next of graph.get(current.frame) ?? []) {
+              if (visited.has(next.frame)) continue;
+              visited.add(next.frame);
+              queue.push({ frame: next.frame, matrix: new THREE.Matrix4().multiplyMatrices(next.matrix, current.matrix) });
+            }
+          }
+          return null;
+        };
         const handleTf = (event: Event) => {
           const transforms = (event as CustomEvent).detail;
           if (!Array.isArray(transforms)) return;
@@ -257,28 +279,6 @@ export default function ThreeViewport({
             frameTransforms = frameTransforms.filter((edge) => edge.parent !== parent || edge.child !== child);
             frameTransforms.push({ parent, child, forward, inverse: forward.clone().invert() });
           }
-          const findTransform = (target: string, source: string) => {
-            if (target === source) return new THREE.Matrix4();
-            const graph = new Map<string, Array<{ frame: string; matrix: any }>>();
-            for (const edge of frameTransforms) {
-              if (!graph.has(edge.child)) graph.set(edge.child, []);
-              if (!graph.has(edge.parent)) graph.set(edge.parent, []);
-              graph.get(edge.child)!.push({ frame: edge.parent, matrix: edge.forward });
-              graph.get(edge.parent)!.push({ frame: edge.child, matrix: edge.inverse });
-            }
-            const queue = [{ frame: source, matrix: new THREE.Matrix4() }];
-            const visited = new Set([source]);
-            while (queue.length) {
-              const current = queue.shift()!;
-              if (current.frame === target) return current.matrix;
-              for (const next of graph.get(current.frame) ?? []) {
-                if (visited.has(next.frame)) continue;
-                visited.add(next.frame);
-                queue.push({ frame: next.frame, matrix: new THREE.Matrix4().multiplyMatrices(next.matrix, current.matrix) });
-              }
-            }
-            return null;
-          };
           const base = findTransform("map", "base_link") ?? findTransform("map", "base_footprint");
           if (base) {
             const position = new THREE.Vector3();
