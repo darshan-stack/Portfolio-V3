@@ -59,9 +59,24 @@ function parseSTL(THREE: any, buffer: ArrayBuffer) {
 }
 
 async function loadCadPart(THREE: any, filename: string) {
-  const response = await fetch(`${MODEL_ROOT}/${filename}`, { mode: "cors", cache: "force-cache" });
-  if (!response.ok) throw new Error(`${filename}: HTTP ${response.status}`);
-  return parseSTL(THREE, await response.arrayBuffer());
+  const urls = [
+    `${MODEL_ROOT}/${filename}`,
+    `https://raw.githubusercontent.com/AlexanderKoch-Koch/low_cost_robot/${MODEL_REVISION}/simulation/low_cost_robot/assets/${filename}`,
+  ];
+  let lastError = "No asset URL attempted";
+  for (const url of urls) {
+    try {
+      const response = await fetch(url, { mode: "cors", cache: "force-cache" });
+      if (!response.ok) {
+        lastError = `${url}: HTTP ${response.status}`;
+        continue;
+      }
+      return parseSTL(THREE, await response.arrayBuffer());
+    } catch (error) {
+      lastError = error instanceof Error ? error.message : String(error);
+    }
+  }
+  throw new Error(`${filename}: all CAD asset sources failed. ${lastError}`);
 }
 
 export default function ThreeViewport({
