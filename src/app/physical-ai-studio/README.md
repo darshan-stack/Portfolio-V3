@@ -39,3 +39,17 @@ The viewport displays a filename-specific loading error if both asset sources fa
 ## Attribution
 
 Copyright © 2024 Alexander Koch. The upstream repository includes an MIT license. The MIT copyright and permission notice must be retained with any redistribution of the upstream model files or substantial portions of them. This workspace links to the upstream files instead of vendoring the CAD meshes.
+
+
+## Webcam hand-control pick and place
+
+The Studio includes an opt-in webcam controller powered by Google's MediaPipe Tasks Vision Hand Landmarker for Web. The browser loads the pinned `@mediapipe/tasks-vision@0.10.14` runtime and the official Hand Landmarker model from Google's model hosting.
+
+- Click **Enable webcam** and grant camera permission. The feature requires HTTPS (or localhost).
+- Move the centre of your palm to steer the virtual arm's base/shoulder controls and the workspace pick target.
+- Pinch thumb and index finger near an object to pick it up; keep pinching while moving; release to place it.
+- A hand-landmark overlay and live state are shown in the camera preview.
+- Camera frames and landmarks are processed in the current browser session. This feature does not record or upload camera video.
+- Stop camera to end the stream. Leaving the page also stops the camera tracks.
+
+The hand controller is a browser-side interaction demo. Pick-and-place moves the selected scene object in the Three.js workspace and updates the arm's visual joint controls; it is not a calibrated inverse-kinematics controller, rigid-body physics simulation, or connection to a physical robot. Keep physical hardware disconnected from this browser-only demo.
