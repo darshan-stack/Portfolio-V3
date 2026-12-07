@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTheme } from "next-themes";
 import ThreeViewport from "./ThreeViewport";
-import StudioPhysicsRuntime from "./StudioPhysicsRuntime";
 import WebcamHandController from "./WebcamHandController";
 import MissionCopilot from "./MissionCopilot";
 import {
@@ -31,7 +30,6 @@ export default function PhysicalAIPlayground() {
   const [heldHumanoidObject, setHeldHumanoidObject] = useState<number | null>(null);
   const [running, setRunning] = useState(false);
   const [notice, setNotice] = useState("Local 3D demo · ROS disconnected");
-  const handlePhysicsStatus = useCallback((status: string) => setNotice(status), []);
   const [showGrid, setShowGrid] = useState(true);
   const [showRobot, setShowRobot] = useState(true);
   const [transformMode, setTransformMode] = useState<"move" | "rotate" | "scale">("move");
@@ -205,16 +203,15 @@ export default function PhysicalAIPlayground() {
       </aside>
       <section className="studio-viewport flex min-h-[580px] flex-col overflow-hidden rounded-xl border border-slate-800 bg-[#080d16]">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-3 py-2">
-          <div className="flex items-center gap-2 text-xs"><Grid3X3 size={14} className="text-emerald-400"/>3D viewport<span className="rounded bg-slate-800 px-2 py-1 text-[9px] text-slate-400">THREE.JS · STL CAD</span><span className="hidden rounded bg-emerald-500/10 px-2 py-1 text-[9px] text-emerald-300 sm:inline">Drag objects to move</span></div>
+          <div className="flex items-center gap-2 text-xs"><Grid3X3 size={14} className="text-emerald-400"/>3D viewport<span className="rounded bg-slate-800 px-2 py-1 text-[9px] text-slate-400">URDF / STL CAD</span><span className="hidden rounded bg-emerald-500/10 px-2 py-1 text-[9px] text-emerald-300 sm:inline">Drag objects to move</span></div>
           <div className="flex items-center gap-1">
             {(["move","rotate","scale"] as const).map((mode) => <button key={mode} onClick={()=>setTransformMode(mode)} className={"rounded-md px-2 py-1 text-[10px] capitalize " + (transformMode===mode?"bg-orange-500 text-white":"text-slate-400 hover:bg-slate-800")} title={"Transform: "+mode}>{mode}</button>)}
             <button onClick={()=>setShowGrid(v=>!v)} title="Toggle grid" className={`rounded-md p-2 ${showGrid?"text-emerald-300":"text-slate-500"}`}><Grid3X3 size={15}/></button>
             <button onClick={()=>window.dispatchEvent(new Event("physical-ai-reset-camera"))} title="Reset camera" className="rounded-md p-2 text-slate-400 hover:bg-slate-800"><Camera size={15}/></button>
           </div>
         </div>
-        <ThreeViewport key={robotType} robotType={robotType} robotPose={robotPose} transformMode={transformMode} objects={objects} selected={selected} onTransform={(id,patch)=>setObjects(items=>items.map(item=>item.id===id?{...item,...patch}:item))} onSelect={setSelected} onMove={(id,x,z)=>setObjects(p=>p.map(o=>o.id===id?{...o,x,z}:o))} angles={angles} showGrid={showGrid} showRobot={showRobot} />
-        {robotType === "arm" && <StudioPhysicsRuntime objects={objects} running={running} onStatus={handlePhysicsStatus} />}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 px-3 py-2 text-[10px] text-slate-500"><span aria-live="polite">{notice}</span><span>{objects.length} objects · {running?"Scene play active":"Paused"} · {robotType==="unitree-g1"?"Unitree G1":"Koch CAD arm"}</span></div>
+        <ThreeViewport key={robotType} robotType={robotType} robotPose={robotPose} running={running} transformMode={transformMode} objects={objects} selected={selected} onTransform={(id,patch)=>setObjects(items=>items.map(item=>item.id===id?{...item,...patch}:item))} onSelect={setSelected} onMove={(id,x,z)=>setObjects(p=>p.map(o=>o.id===id?{...o,x,z}:o))} angles={angles} showGrid={showGrid} showRobot={showRobot} />
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 px-3 py-2 text-[10px] text-slate-500"><span aria-live="polite">{notice}</span><span>{objects.length} objects · {running?(robotType==="unitree-g1"?"Gait preview active":"Joint motion active"):"Paused"} · {robotType==="unitree-g1"?"Unitree G1":"Koch CAD arm"}</span></div>
       </section>
       <aside className="studio-panel space-y-3 rounded-xl border border-slate-800 bg-slate-900/90 p-3">
         <div className="flex items-center gap-2 text-xs font-semibold"><Hand size={15} className="text-orange-400"/>Inspector</div>
