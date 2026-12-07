@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from 'react';
-import { Activity, Box, Camera, CircleHelp, Hand, Pause, Play, Plus, RotateCcw, Save, Settings2, Trash2 } from 'lucide-react';
+import { Activity, Box, Camera, CircleHelp, Hand, Plus, RotateCcw, Save, Settings2, Trash2 } from 'lucide-react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { ContactShadows, Environment, Grid, OrbitControls } from '@react-three/drei';
 import type { Group, Mesh } from 'three';
