@@ -106,11 +106,11 @@ export default function PhysicalAIPlayground() {
         <div className="mb-2 mt-5 text-[9px] font-semibold tracking-widest text-slate-500">HIERARCHY · {objects.length+ (showRobot?1:0)}</div>
         {showRobot&&<button onClick={()=>setSelected(null)} className="mb-1 flex w-full items-center gap-2 rounded-md bg-slate-800/70 px-2 py-2 text-left text-[11px]"><Bot size={13} className="text-orange-400"/>Koch arm · 5 joints</button>}
         {objects.map(o=><button key={o.id} onClick={()=>setSelected(o.id)} className={`mb-1 flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-[11px] ${selected===o.id?"bg-orange-500/15 text-orange-200":"text-slate-400 hover:bg-slate-800"}`}><span className="h-2 w-2 rounded-sm" style={{background:o.color}}/>{o.name}</button>)}
-        <div className="mt-5 border-t border-slate-800 pt-3 text-[10px] leading-5 text-slate-500">Drag empty space to orbit. Use the mouse wheel to zoom. Hold Shift and drag to move a selected object. The arm uses the source URDF joint chain and STL visual meshes.</div>
+        <div className="mt-5 border-t border-slate-800 pt-3 text-[10px] leading-5 text-slate-500">Drag any object directly with the cursor to move it across the work surface. Drag empty space to orbit; use the mouse wheel to zoom. Select an object to edit its properties. The arm uses the source URDF joint chain and STL visual meshes.</div>
       </aside>
       <section className="studio-viewport flex min-h-[580px] flex-col overflow-hidden rounded-xl border border-slate-800 bg-[#080d16]">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-3 py-2">
-          <div className="flex items-center gap-2 text-xs"><Grid3X3 size={14} className="text-emerald-400"/>3D viewport<span className="rounded bg-slate-800 px-2 py-1 text-[9px] text-slate-400">THREE.JS · STL CAD</span></div>
+          <div className="flex items-center gap-2 text-xs"><Grid3X3 size={14} className="text-emerald-400"/>3D viewport<span className="rounded bg-slate-800 px-2 py-1 text-[9px] text-slate-400">THREE.JS · STL CAD</span><span className="hidden rounded bg-emerald-500/10 px-2 py-1 text-[9px] text-emerald-300 sm:inline">Drag objects to move</span></div>
           <div className="flex items-center gap-1">
             <button onClick={()=>setShowGrid(v=>!v)} title="Toggle grid" className={`rounded-md p-2 ${showGrid?"text-emerald-300":"text-slate-500"}`}><Grid3X3 size={15}/></button>
             <button onClick={()=>window.dispatchEvent(new Event("physical-ai-reset-camera"))} title="Reset camera" className="rounded-md p-2 text-slate-400 hover:bg-slate-800"><Camera size={15}/></button>
