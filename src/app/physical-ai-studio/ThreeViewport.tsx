@@ -727,6 +727,21 @@ export default function ThreeViewport({
 
           // Animate the official Unitree URDF leg/arm joints as an articulated gait preview.
           // This drives the actual knee, hip, ankle and shoulder pivots; it is not a physics-based balance controller.
+          if (current.robotType === "arm" && current.running) {
+            // Joint-space demonstration on the original Koch CAD pivots (not a second proxy arm).
+            const phase = (performance.now() / 1000) * Math.PI * 2 * 0.32;
+            const motion = [
+              0.42 * Math.sin(phase),
+              0.32 + 0.18 * Math.sin(phase - 0.7),
+              -0.82 - 0.26 * Math.sin(phase - 0.7),
+              0.24 + 0.18 * Math.sin(phase + 0.5),
+              -0.72,
+            ];
+            robotJoints.forEach((pivot, index) => {
+              if (motion[index] !== undefined) pivot.quaternion.setFromAxisAngle(pivot.userData.axis, motion[index]);
+            });
+          }
+
           if (current.robotType === "unitree-g1" && current.running) {
             const phase = (performance.now() / 1000) * Math.PI * 2 * 0.9;
             const left = Math.sin(phase);
