@@ -5,6 +5,7 @@ import { useTheme } from "next-themes";
 import ThreeViewport from "./ThreeViewport";
 import WebcamHandController from "./WebcamHandController";
 import MissionCopilot from "./MissionCopilot";
+import ArmPhysicsSimulation from "../physical-ai-lab/ArmPhysicsSimulation";
 import {
   Box, Circle, Cylinder, Hand, Play, Pause, RotateCcw, Save,
   Trash2, Grid3X3, Camera, Bot,
@@ -143,5 +144,6 @@ export default function PhysicalAIPlayground() {
         <div className="studio-card rounded-lg bg-slate-950/50 p-3 text-[10px] leading-5 text-slate-500">Robot geometry: original low_cost_robot STL CAD assembled from its URDF link origins and five revolute joint axes. MIT licensed by Alexander Koch. Rendering is visual/kinematic; it is not connected to hardware or a physics solver.</div>
       </aside>
     </section>
+    <div className="mt-4"><ArmPhysicsSimulation /></div>
   </main>;
 }
