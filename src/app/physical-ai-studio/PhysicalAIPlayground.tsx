@@ -3,6 +3,7 @@
 import { useCallback, useRef, useState } from "react";
 import { useTheme } from "next-themes";
 import ThreeViewport from "./ThreeViewport";
+import StudioPhysicsRuntime from "./StudioPhysicsRuntime";
 import WebcamHandController from "./WebcamHandController";
 import MissionCopilot from "./MissionCopilot";
 import {
@@ -27,6 +28,7 @@ export default function PhysicalAIPlayground() {
   const [angles, setAngles] = useState([0, 28, -48, 20, -60]);
   const [running, setRunning] = useState(false);
   const [notice, setNotice] = useState("Local 3D demo · ROS disconnected");
+  const handlePhysicsStatus = useCallback((status: string) => setNotice(status), []);
   const [showGrid, setShowGrid] = useState(true);
   const [showRobot, setShowRobot] = useState(true);
   const [transformMode, setTransformMode] = useState<"move" | "rotate" | "scale">("move");
@@ -121,6 +123,7 @@ export default function PhysicalAIPlayground() {
           </div>
         </div>
         <ThreeViewport transformMode={transformMode} objects={objects} selected={selected} onTransform={(id,patch)=>setObjects(items=>items.map(item=>item.id===id?{...item,...patch}:item))} onSelect={setSelected} onMove={(id,x,z)=>setObjects(p=>p.map(o=>o.id===id?{...o,x,z}:o))} angles={angles} showGrid={showGrid} showRobot={showRobot} />
+        <StudioPhysicsRuntime objects={objects} onStatus={handlePhysicsStatus} />
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 px-3 py-2 text-[10px] text-slate-500"><span aria-live="polite">{notice}</span><span>{objects.length} objects · {running?"Scene play active":"Paused"} · Koch CAD model</span></div>
       </section>
       <aside className="studio-panel space-y-3 rounded-xl border border-slate-800 bg-slate-900/90 p-3">
