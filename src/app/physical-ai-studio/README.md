@@ -98,7 +98,7 @@ The upstream `unitree_ros` repository documents the robot descriptions and a BSD
 
 The main Three.js viewport is the single robot workspace. The separate Rapier manipulation sandbox has been removed so a second primitive arm is no longer rendered beside the source CAD robot.
 
-- **Robotic arm:** the viewport uses Alexander Koch's original URDF/STL CAD link meshes and revolute joint pivots. The Inspector joint controls and webcam hand mapping operate on this same articulated CAD model.
+- **Robotic arm:** the viewport uses Alexander Koch's original URDF/STL CAD link meshes and revolute joint pivots. The Inspector joint controls, Play joint-space motion preview and webcam hand mapping operate on this same articulated CAD model.
 - **Unitree G1:** the viewport uses Unitree's official 29-DoF URDF and STL visuals. Play runs an articulated gait preview on the actual URDF hip, knee, ankle, shoulder and elbow pivots; the camera is closer and the work surface is enlarged to frame the humanoid.
 - **Important simulation boundary:** the browser gait is a visual joint animation. It does not solve whole-body dynamics, balance, foot-ground contact or motor torque. The current browser workspace does not yet run the official Unitree walking policy or MuJoCo dynamics.
 
