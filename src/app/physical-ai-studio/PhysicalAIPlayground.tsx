@@ -41,6 +41,7 @@ export default function PhysicalAIPlayground() {
   const pickedIdRef = useRef<number | null>(null);
 
   const moveHumanoid = useCallback((direction: "forward" | "back" | "left" | "right" | "turn-left" | "turn-right" | "stop") => {
+    if (!running) { setNotice("Press Play to enable humanoid teleoperation"); return; }
     setRobotPose((pose) => {
       const step = 0.12;
       const next = { ...pose };
@@ -55,9 +56,10 @@ export default function PhysicalAIPlayground() {
       next.z = Math.max(-0.82, Math.min(0.82, next.z));
       return next;
     });
-  }, []);
+  }, [running]);
 
   const toggleHumanoidGrasp = useCallback(() => {
+    if (!running) { setNotice("Press Play to enable pick-and-place"); return; }
     if (heldHumanoidObject !== null) {
       const id = heldHumanoidObject;
       const item = objectsRef.current.find((object) => object.id === id);
@@ -82,11 +84,12 @@ export default function PhysicalAIPlayground() {
       ? { ...object, x: robotPose.x + 0.28, y: 0.44, z: robotPose.z - 0.08 }
       : object));
     setNotice(`Picked ${nearest.item.name} · press S again to place`);
-  }, [heldHumanoidObject, robotPose]);
+  }, [heldHumanoidObject, robotPose, running]);
 
   useEffect(() => {
     if (robotType !== "unitree-g1") return;
     const onKeyDown = (event: KeyboardEvent) => {
+      if (!running) return;
       const target = event.target as HTMLElement | null;
       if (target && ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;
       const key = event.key.toLowerCase();
@@ -111,7 +114,7 @@ export default function PhysicalAIPlayground() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [robotType, moveHumanoid, toggleHumanoidGrasp]);
+  }, [robotType, running, moveHumanoid, toggleHumanoidGrasp]);
 
   useEffect(() => {
     if (heldHumanoidObject === null) return;
@@ -190,8 +193,8 @@ export default function PhysicalAIPlayground() {
         <div className="mb-2 text-[9px] font-semibold tracking-widest text-slate-500">ADD OBJECT</div>
         {[["cube",Box],["sphere",Circle],["cylinder",Cylinder]].map(([kind,Icon])=>{const I=Icon as typeof Box;return <button key={kind as string} onClick={()=>add(kind as Kind)} className="mb-1 flex w-full items-center gap-2 rounded-lg border border-slate-800 px-3 py-2 text-left text-xs capitalize hover:border-orange-400/50 hover:bg-slate-800"><I size={14} className="text-slate-400"/>{kind as string}<span className="ml-auto text-slate-500">+</span></button>;})}
         <div className="mb-2 mt-5 text-[9px] font-semibold tracking-widest text-slate-500">ROBOT MODEL</div>
-        <button onClick={()=>{setRobotType("arm");setHeldHumanoidObject(null);setRobotPose({x:0,z:0,yaw:0});setNotice("Koch low-cost robotic arm selected");}} className={`mb-1 flex w-full items-center gap-2 rounded-lg border p-3 text-left ${robotType==="arm"?"border-orange-400/60 bg-orange-500/10":"border-slate-800"}`}><Bot size={16} className="text-orange-400"/><span className="text-xs">Robotic arm · Koch</span>{robotType==="arm"&&<span className="ml-auto text-[9px] text-emerald-300">ACTIVE</span>}</button>
-        <button onClick={()=>{setRobotType("unitree-g1");setHeldHumanoidObject(null);setRobotPose({x:0,z:0,yaw:0});setAngles([0,0,0,0,0]);setRunning(false);setNotice("Loading official Unitree G1 29-DoF CAD model");}} className={`flex w-full items-center gap-2 rounded-lg border p-3 text-left ${robotType==="unitree-g1"?"border-orange-400/60 bg-orange-500/10":"border-slate-800"}`}><Bot size={16} className="text-cyan-300"/><span className="text-xs">Humanoid · Unitree G1</span>{robotType==="unitree-g1"&&<span className="ml-auto text-[9px] text-emerald-300">ACTIVE</span>}</button>
+        <button onClick={()=>{setRobotType("arm");setHeldHumanoidObject(null);setRobotPose({x:0,z:0,yaw:0});setRunning(false);setNotice("Koch low-cost robotic arm selected");}} className={`mb-1 flex w-full items-center gap-2 rounded-lg border p-3 text-left ${robotType==="arm"?"border-orange-400/60 bg-orange-500/10":"border-slate-800"}`}><Bot size={16} className="text-orange-400"/><span className="text-xs">Robotic arm · Koch</span>{robotType==="arm"&&<span className="ml-auto text-[9px] text-emerald-300">ACTIVE</span>}</button>
+        <button onClick={()=>{setRobotType("unitree-g1");setHeldHumanoidObject(null);setRobotPose({x:0,z:0,yaw:0});setAngles([0,0,0,0,0]);setRunning(true);setNotice("Loading official Unitree G1 29-DoF CAD model");}} className={`flex w-full items-center gap-2 rounded-lg border p-3 text-left ${robotType==="unitree-g1"?"border-orange-400/60 bg-orange-500/10":"border-slate-800"}`}><Bot size={16} className="text-cyan-300"/><span className="text-xs">Humanoid · Unitree G1</span>{robotType==="unitree-g1"&&<span className="ml-auto text-[9px] text-emerald-300">ACTIVE</span>}</button>
         <button onClick={()=>setShowRobot(v=>!v)} className="mt-2 flex w-full items-center justify-between rounded-lg border border-slate-800 px-3 py-2 text-[10px] text-slate-400"><span>Robot visibility</span><span className={`h-2 w-2 rounded-full ${showRobot?"bg-emerald-400":"bg-slate-600"}`}/></button>
         <div className="mb-2 mt-5 text-[9px] font-semibold tracking-widest text-slate-500">HIERARCHY · {objects.length+ (showRobot?1:0)}</div>
         {showRobot&&<button onClick={()=>setSelected(null)} className="mb-1 flex w-full items-center gap-2 rounded-md bg-slate-800/70 px-2 py-2 text-left text-[11px]"><Bot size={13} className="text-orange-400"/>{robotType==="unitree-g1"?"Unitree G1 · 29 DoF":"Koch arm · 5 joints"}</button>}
