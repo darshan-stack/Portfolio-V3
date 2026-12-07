@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTheme } from "next-themes";
 import ThreeViewport from "./ThreeViewport";
 import {
   Box, Circle, Cylinder, Hand, Play, Pause, RotateCcw, Save,
@@ -30,9 +31,9 @@ export default function PhysicalAIPlayground() {
   const update=(patch:Partial<SceneObject>)=>{if(selected!==null)setObjects(p=>p.map(o=>o.id===selected?{...o,...patch}:o));};
   const remove=()=>{setObjects(p=>p.filter(o=>o.id!==selected));setSelected(null);setNotice("Selected object removed");};
   const exportScene=()=>{const data={schema:"physical-ai-scene/v2",createdAt:new Date().toISOString(),robot:{model:"Alexander Koch low_cost_robot",sourceRevision:"0602b0c1e6a67d8f6ab96f81d1378639018d98af",visible:showRobot,jointAngles:angles},objects};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="physical-ai-scene.json";a.click();URL.revokeObjectURL(url);setNotice("Scene exported as JSON");};
-  return <main className="mx-auto w-full max-w-[1800px] px-3 py-5 text-slate-100 sm:px-6">
+  return <main className={`studio-workspace ${isDark ? "studio-dark" : "studio-light"} mx-auto w-full max-w-[1800px] px-3 py-5 sm:px-6`}>
     <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <div><div className="flex items-center gap-2 text-[10px] uppercase tracking-[.24em] text-orange-400"><span className="h-2 w-2 rounded-full bg-emerald-400"/>Physical AI / Simulation</div><h1 className="mt-1 text-3xl font-semibold tracking-tight">Workspace<span className="text-slate-500">.</span></h1></div>
+      <div><div className="flex items-center gap-2 text-[10px] uppercase tracking-[.24em] text-orange-400"><span className="h-2 w-2 rounded-full bg-emerald-400"/>Physical AI / Simulation</div><h1 className="studio-title mt-1 text-3xl font-semibold tracking-tight">Workspace<span className="text-slate-500">.</span></h1></div>
       <div className="flex flex-wrap items-center gap-2">
         <button onClick={()=>setRunning(v=>!v)} className="flex items-center gap-2 rounded-lg bg-orange-500 px-4 py-2 text-xs font-semibold text-white hover:bg-orange-400">{running?<Pause size={14}/>:<Play size={14}/>} {running?"Pause":"Play"}</button>
         <button onClick={exportScene} className="flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-xs hover:bg-slate-800"><Save size={14}/>Save scene</button>
@@ -40,7 +41,7 @@ export default function PhysicalAIPlayground() {
       </div>
     </header>
     <section className="grid min-h-[680px] gap-3 xl:grid-cols-[210px_minmax(0,1fr)_260px]">
-      <aside className="rounded-xl border border-slate-800 bg-slate-900/90 p-3">
+      <aside className="studio-panel rounded-xl border border-slate-800 bg-slate-900/90 p-3">
         <div className="mb-3 flex items-center gap-2 text-xs font-semibold"><Box size={15} className="text-orange-400"/>Scene assets</div><div className="mb-3 rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-2 text-[10px] leading-4 text-emerald-200">REAL CAD MODEL<br/>Koch low_cost_robot · MIT<br/><a className="underline underline-offset-2" href="https://github.com/AlexanderKoch-Koch/low_cost_robot" target="_blank" rel="noreferrer">Source repository ↗</a></div>
         <div className="mb-2 text-[9px] font-semibold tracking-widest text-slate-500">ADD OBJECT</div>
         {[["cube",Box],["sphere",Circle],["cylinder",Cylinder]].map(([kind,Icon])=>{const I=Icon as typeof Box;return <button key={kind as string} onClick={()=>add(kind as Kind)} className="mb-1 flex w-full items-center gap-2 rounded-lg border border-slate-800 px-3 py-2 text-left text-xs capitalize hover:border-orange-400/50 hover:bg-slate-800"><I size={14} className="text-slate-400"/>{kind as string}<span className="ml-auto text-slate-500">+</span></button>;})}
@@ -51,7 +52,7 @@ export default function PhysicalAIPlayground() {
         {objects.map(o=><button key={o.id} onClick={()=>setSelected(o.id)} className={`mb-1 flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-[11px] ${selected===o.id?"bg-orange-500/15 text-orange-200":"text-slate-400 hover:bg-slate-800"}`}><span className="h-2 w-2 rounded-sm" style={{background:o.color}}/>{o.name}</button>)}
         <div className="mt-5 border-t border-slate-800 pt-3 text-[10px] leading-5 text-slate-500">Drag empty space to orbit. Use the mouse wheel to zoom. Hold Shift and drag to move a selected object. The arm uses the source URDF joint chain and STL visual meshes.</div>
       </aside>
-      <section className="flex min-h-[580px] flex-col overflow-hidden rounded-xl border border-slate-800 bg-[#080d16]">
+      <section className="studio-viewport flex min-h-[580px] flex-col overflow-hidden rounded-xl border border-slate-800 bg-[#080d16]">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-3 py-2">
           <div className="flex items-center gap-2 text-xs"><Grid3X3 size={14} className="text-emerald-400"/>3D viewport<span className="rounded bg-slate-800 px-2 py-1 text-[9px] text-slate-400">THREE.JS · STL CAD</span></div>
           <div className="flex items-center gap-1">
@@ -62,21 +63,21 @@ export default function PhysicalAIPlayground() {
         <ThreeViewport objects={objects} selected={selected} onSelect={setSelected} onMove={(id,x,z)=>setObjects(p=>p.map(o=>o.id===id?{...o,x,z}:o))} angles={angles} showGrid={showGrid} showRobot={showRobot} />
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 px-3 py-2 text-[10px] text-slate-500"><span aria-live="polite">{notice}</span><span>{objects.length} objects · {running?"Scene play active":"Paused"} · Koch CAD model</span></div>
       </section>
-      <aside className="space-y-3 rounded-xl border border-slate-800 bg-slate-900/90 p-3">
+      <aside className="studio-panel space-y-3 rounded-xl border border-slate-800 bg-slate-900/90 p-3">
         <div className="flex items-center gap-2 text-xs font-semibold"><Hand size={15} className="text-orange-400"/>Inspector</div>
-        {chosen?<div className="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
+        {chosen?<div className="studio-card rounded-lg border border-slate-800 bg-slate-950/60 p-3">
           <div className="mb-3 flex items-center justify-between"><span className="text-[10px] uppercase tracking-widest text-slate-500">Selected object</span><button onClick={remove} title="Delete object" className="text-slate-500 hover:text-red-400"><Trash2 size={14}/></button></div>
           <div className="mb-3 text-sm font-medium">{chosen.name}</div>
           <label className="mb-3 block text-[10px] text-slate-400">Name<input value={chosen.name} onChange={e=>update({name:e.target.value})} className="mt-1 w-full rounded-md border border-slate-700 bg-slate-900 px-2 py-2 text-xs text-white"/></label>
           <label className="mb-4 block text-[10px] text-slate-400">Color<input type="color" value={chosen.color} onChange={e=>update({color:e.target.value})} className="mt-1 h-8 w-full cursor-pointer rounded border border-slate-700 bg-slate-900"/></label>
           {(["x","y","z","size"] as const).map(k=><label key={k} className="mb-3 block text-[10px] text-slate-400"><span className="mb-1 flex justify-between uppercase"><span>{k==="size"?"Scale":`Position · ${k}`}</span><span className="font-mono text-slate-200">{chosen[k].toFixed(2)}</span></span><input type="range" min={k==="size"?.02:-.8} max={k==="size"?.3:.8} step=".005" value={chosen[k]} onChange={e=>update({[k]:Number(e.target.value)})} className="w-full accent-orange-400"/></label>)}
-        </div>:<div className="rounded-lg border border-dashed border-slate-700 p-4 text-xs leading-5 text-slate-500">Select an object from the hierarchy to edit its transform and properties. Scene dimensions are in metres.</div>}
+        </div>:<div className="studio-empty-state rounded-lg border border-dashed border-slate-700 p-4 text-xs leading-5 text-slate-500">Select an object from the hierarchy to edit its transform and properties. Scene dimensions are in metres.</div>}
         <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
           <div className="mb-3 text-[10px] uppercase tracking-widest text-slate-500">Robot joint controls</div>
           {["Base yaw","Shoulder","Elbow","Wrist","Gripper"].map((label,i)=><label key={label} className="mb-3 block text-[10px] text-slate-400"><span className="mb-1 flex justify-between"><span>{label}</span><span className="font-mono text-slate-200">{angles[i]}°</span></span><input type="range" min={i===4?-140:-180} max={i===4?2:180} value={angles[i]} onChange={e=>setAngles(p=>p.map((a,j)=>j===i?Number(e.target.value):a))} className="w-full accent-orange-400"/></label>)}
           <button onClick={()=>setAngles([0,28,-48,20,-60])} className="w-full rounded-md border border-slate-700 py-2 text-[10px] hover:bg-slate-800">Home pose</button>
         </div>
-        <div className="rounded-lg bg-slate-950/50 p-3 text-[10px] leading-5 text-slate-500">Robot geometry: original low_cost_robot STL CAD assembled from its URDF link origins and five revolute joint axes. MIT licensed by Alexander Koch. Rendering is visual/kinematic; it is not connected to hardware or a physics solver.</div>
+        <div className="studio-card rounded-lg bg-slate-950/50 p-3 text-[10px] leading-5 text-slate-500">Robot geometry: original low_cost_robot STL CAD assembled from its URDF link origins and five revolute joint axes. MIT licensed by Alexander Koch. Rendering is visual/kinematic; it is not connected to hardware or a physics solver.</div>
       </aside>
     </section>
   </main>;
