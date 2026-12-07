@@ -293,7 +293,7 @@ export default function ThreeViewport({
         const handleLaserScan = (event: Event) => {
           const message = (event as CustomEvent).detail;
           if (!message || !Array.isArray(message.ranges)) return;
-          const sensorFrame = String(message.header?.frame_id ?? "").replace(/^\\//, "");
+          const sensorFrame = String(message.header?.frame_id ?? "").replace(/^\/+/, "");
           const direct = findTransform("map", sensorFrame);
           const positions: number[] = [];
           for (let index = 0; index < message.ranges.length; index += 1) {
