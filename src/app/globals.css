@@ -637,3 +637,16 @@
 .studio-light .studio-panel .text-emerald-200 { color: #065f46 !important; }
 .studio-light .studio-panel .text-orange-200 { color: #9a3412 !important; }
 .studio-light .studio-panel .text-slate-200 { color: #334155 !important; }
+
+
+/* Explicit, complete light/dark contrast for the Physical AI Studio. */
+.studio-light .studio-title { color: #111111 !important; }
+.studio-dark .studio-title { color: #f5f5f5 !important; }
+.studio-light .studio-panel { color: #172033; }
+.studio-light .studio-panel .studio-card { border-color: #dbe2ea; background: #ffffff; color: #1e293b; }
+.studio-light .studio-panel .studio-card [class*="text-slate-"] { color: #475569 !important; }
+.studio-light .studio-panel .studio-card .text-slate-200 { color: #334155 !important; }
+.studio-light .studio-panel .studio-empty-state { background: #ffffff; color: #475569; }
+.studio-light .studio-panel button[class*="bg-orange-500"] { color: #ffffff !important; }
+.studio-light .studio-panel a { color: #065f46; }
+.studio-light .studio-panel input[type="range"] { accent-color: #ea580c; }
