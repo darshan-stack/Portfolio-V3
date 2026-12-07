@@ -115,7 +115,7 @@ export default function ThreeViewport({
     let scanListener: ((event: Event) => void) | undefined;
     let mapListener: ((event: Event) => void) | undefined;
     let tfListener: ((event: Event) => void) | undefined;
-    let frameTransforms = new Map<string, any>();
+    let frameTransforms: Array<{ parent: string; child: string; forward: any; inverse: any }> = [];
 
     const start = async () => {
       try {
@@ -253,9 +253,33 @@ export default function ThreeViewport({
             if (!parent || !child || !t || !q) continue;
             const position = new THREE.Vector3(Number(t.x) || 0, Number(t.y) || 0, Number(t.z) || 0);
             const rotation = new THREE.Quaternion(Number(q.x) || 0, Number(q.y) || 0, Number(q.z) || 0, Number(q.w) || 1).normalize();
-            frameTransforms.set(parent + "->" + child, new THREE.Matrix4().compose(position, rotation, new THREE.Vector3(1, 1, 1)));
+            const forward = new THREE.Matrix4().compose(position, rotation, new THREE.Vector3(1, 1, 1));
+            frameTransforms = frameTransforms.filter((edge) => edge.parent !== parent || edge.child !== child);
+            frameTransforms.push({ parent, child, forward, inverse: forward.clone().invert() });
           }
-          const base = frameTransforms.get("map->base_link") ?? frameTransforms.get("map->base_footprint");
+          const findTransform = (target: string, source: string) => {
+            if (target === source) return new THREE.Matrix4();
+            const graph = new Map<string, Array<{ frame: string; matrix: any }>>();
+            for (const edge of frameTransforms) {
+              if (!graph.has(edge.child)) graph.set(edge.child, []);
+              if (!graph.has(edge.parent)) graph.set(edge.parent, []);
+              graph.get(edge.child)!.push({ frame: edge.parent, matrix: edge.forward });
+              graph.get(edge.parent)!.push({ frame: edge.child, matrix: edge.inverse });
+            }
+            const queue = [{ frame: source, matrix: new THREE.Matrix4() }];
+            const visited = new Set([source]);
+            while (queue.length) {
+              const current = queue.shift()!;
+              if (current.frame === target) return current.matrix;
+              for (const next of graph.get(current.frame) ?? []) {
+                if (visited.has(next.frame)) continue;
+                visited.add(next.frame);
+                queue.push({ frame: next.frame, matrix: new THREE.Matrix4().multiplyMatrices(next.matrix, current.matrix) });
+              }
+            }
+            return null;
+          };
+          const base = findTransform("map", "base_link") ?? findTransform("map", "base_footprint");
           if (base) {
             const position = new THREE.Vector3();
             const rotation = new THREE.Quaternion();
@@ -270,7 +294,7 @@ export default function ThreeViewport({
           const message = (event as CustomEvent).detail;
           if (!message || !Array.isArray(message.ranges)) return;
           const sensorFrame = String(message.header?.frame_id ?? "").replace(/^\\//, "");
-          const direct = frameTransforms.get("map->" + sensorFrame);
+          const direct = findTransform("map", sensorFrame);
           const positions: number[] = [];
           for (let index = 0; index < message.ranges.length; index += 1) {
             const range = message.ranges[index];
@@ -314,8 +338,7 @@ export default function ThreeViewport({
           const nextMap = new THREE.Mesh(geometry, material);
           nextMap.name = "ROS OccupancyGrid /map";
           const q = origin?.orientation ?? { z: 0, w: 1 };
-          nextMap.quaternion.set(q.z ?? 0, 0, 0, q.w ?? 1);
-          nextMap.position.y = -0.18;
+          nextMap.rotation.set(-Math.PI / 2, -2 * Math.atan2(q.z ?? 0, q.w ?? 1), 0);
           nextMap.position.set(
             (origin?.position?.x ?? 0) + width * resolution / 2,
             0.012,
