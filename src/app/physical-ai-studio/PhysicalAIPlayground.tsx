@@ -5,7 +5,6 @@ import { useTheme } from "next-themes";
 import ThreeViewport from "./ThreeViewport";
 import WebcamHandController from "./WebcamHandController";
 import MissionCopilot from "./MissionCopilot";
-import ArmPhysicsSimulation from "../physical-ai-lab/ArmPhysicsSimulation";
 import {
   Box, Circle, Cylinder, Hand, Play, Pause, RotateCcw, Save,
   Trash2, Grid3X3, Camera, Bot,
@@ -135,15 +134,17 @@ export default function PhysicalAIPlayground() {
           <label className="mb-3 block text-[10px] text-slate-400">Rotation · Y ({Math.round((chosen.rotationY ?? 0) * 180 / Math.PI)}°)<input type="range" min="-3.14" max="3.14" step=".01" value={chosen.rotationY ?? 0} onChange={(e) => update({ rotationY: Number(e.target.value) })} className="mt-1 w-full accent-orange-400" /></label>
         </div>:<div className="studio-empty-state rounded-lg border border-dashed border-slate-700 p-4 text-xs leading-5 text-slate-500">Select an object from the hierarchy to edit its transform and properties. Scene dimensions are in metres.</div>}
         <div className="studio-card rounded-lg border border-slate-800 bg-slate-950/60 p-3">
+          <div className="mb-3 flex items-center justify-between"><span className="text-[10px] uppercase tracking-widest text-slate-500">Manipulation controller</span><span className="text-[9px] text-emerald-300">RAPIER PHYSICS</span></div>
+          <label className="mb-2 block text-[10px] text-slate-400">Task command<input id="studio-task-command" placeholder="Pick the orange cube and place it on the table" className="mt-1 w-full rounded-md border border-slate-700 bg-slate-900 px-2 py-2 text-xs text-white"/></label>
+          <div className="mb-3 flex gap-2"><button onClick={()=>window.dispatchEvent(new CustomEvent("studio-physics-command",{detail:(document.getElementById("studio-task-command") as HTMLInputElement)?.value}))} className="flex-1 rounded-md bg-orange-500 px-2 py-2 text-[10px] font-semibold text-white">Run task</button><button onClick={()=>window.dispatchEvent(new Event("studio-physics-stop"))} className="rounded-md border border-slate-700 px-3 py-2 text-[10px]">Stop</button></div>
           <div className="mb-3 text-[10px] uppercase tracking-widest text-slate-500">Robot joint controls</div>
           {["Base yaw","Shoulder","Elbow","Wrist","Gripper"].map((label,i)=><label key={label} className="mb-3 block text-[10px] text-slate-400"><span className="mb-1 flex justify-between"><span>{label}</span><span className="font-mono text-slate-200">{angles[i]}°</span></span><input type="range" min={i===4?-140:-180} max={i===4?2:180} value={angles[i]} onChange={e=>setAngles(p=>p.map((a,j)=>j===i?Number(e.target.value):a))} className="w-full accent-orange-400"/></label>)}
           <button onClick={()=>setAngles([0,28,-48,20,-60])} className="w-full rounded-md border border-slate-700 py-2 text-[10px] hover:bg-slate-800">Home pose</button>
         </div>
         <WebcamHandController onHandUpdate={handleHandUpdate} />
         <MissionCopilot onLoadDemo={loadDemoScene} />
-        <div className="studio-card rounded-lg bg-slate-950/50 p-3 text-[10px] leading-5 text-slate-500">Robot geometry: original low_cost_robot STL CAD assembled from its URDF link origins and five revolute joint axes. MIT licensed by Alexander Koch. Rendering is visual/kinematic; it is not connected to hardware or a physics solver.</div>
+        <div className="studio-card rounded-lg bg-slate-950/50 p-3 text-[10px] leading-5 text-slate-500">Robot geometry: original low_cost_robot STL CAD assembled from its URDF link origins and five revolute joint axes. MIT licensed by Alexander Koch. The existing CAD arm is rendered from its URDF. Physics preview currently simulates rigid objects and table contact; CAD collision and grasp calibration remain in progress.</div>
       </aside>
     </section>
-    <div className="mt-4"><ArmPhysicsSimulation /></div>
   </main>;
 }
