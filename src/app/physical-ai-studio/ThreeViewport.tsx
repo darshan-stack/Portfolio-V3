@@ -8,6 +8,7 @@ import { useEffect, useRef } from "react";
 type Item = { id: number; kind: "cube" | "sphere" | "cylinder"; x: number; y: number; z: number; size: number; color: string; rotationY?: number };
 type Props = {
   robotType: "arm" | "unitree-g1";
+  running: boolean;
   robotPose: { x: number; z: number; yaw: number };
   objects: Item[];
   selected: number | null;
@@ -241,6 +242,7 @@ async function loadUnitreeG1(THREE: any) {
 
 export default function ThreeViewport({
   robotType,
+  running,
   robotPose,
   objects,
   selected,
@@ -253,8 +255,8 @@ export default function ThreeViewport({
   showRobot,
 }: Props) {
   const host = useRef<HTMLDivElement>(null);
-  const latest = useRef({ robotType, robotPose, objects, selected, onSelect, onMove, onTransform, transformMode, angles, showGrid, showRobot });
-  latest.current = { robotType, robotPose, objects, selected, onSelect, onMove, onTransform, transformMode, angles, showGrid, showRobot };
+  const latest = useRef({ robotType, running, robotPose, objects, selected, onSelect, onMove, onTransform, transformMode, angles, showGrid, showRobot });
+  latest.current = { robotType, running, robotPose, objects, selected, onSelect, onMove, onTransform, transformMode, angles, showGrid, showRobot };
 
   useEffect(() => {
     let alive = true;
@@ -304,13 +306,13 @@ export default function ThreeViewport({
         scene.add(key);
 
         const floor = new THREE.Mesh(
-          new THREE.PlaneGeometry(2.5, 2.5),
+          new THREE.PlaneGeometry(3.5, 3.5),
           new THREE.MeshStandardMaterial({ color: "#111c2c", roughness: 0.92 }),
         );
         floor.rotation.x = -Math.PI / 2;
         floor.receiveShadow = true;
         scene.add(floor);
-        const grid = new THREE.GridHelper(2.5, 50, 0x64748b, 0x334155);
+        const grid = new THREE.GridHelper(3.5, 70, 0x64748b, 0x334155);
         grid.position.y = 0.0005;
         scene.add(grid);
         const axes = new THREE.AxesHelper(0.28);
@@ -320,6 +322,13 @@ export default function ThreeViewport({
         const robot = new THREE.Group();
         scene.add(robot);
         let robotJoints: any[] = [];
+        let humanoidGaitJoints = new Map<string, any>();
+        const gaitJointNames = [
+          "left_hip_pitch_joint", "left_hip_roll_joint", "left_knee_joint", "left_ankle_pitch_joint",
+          "right_hip_pitch_joint", "right_hip_roll_joint", "right_knee_joint", "right_ankle_pitch_joint",
+          "left_shoulder_pitch_joint", "right_shoulder_pitch_joint", "left_elbow_joint", "right_elbow_joint",
+          "waist_yaw_joint",
+        ];
 
         if (latest.current.robotType === "unitree-g1") {
           const model = await loadUnitreeG1(THREE);
@@ -345,8 +354,9 @@ export default function ThreeViewport({
           robotJoints = controlledNames
             .map((name) => model.joints.get(name))
             .filter(Boolean);
+          humanoidGaitJoints = new Map(gaitJointNames.map((name) => [name, model.joints.get(name)]).filter((entry) => Boolean(entry[1])) as [string, any][]);
           scene.userData.robotModelStatus = `Unitree G1 29-DoF URDF · ${model.meshCount} meshes · ${model.visualCount} visuals`;
-          camera.position.set(1.65, 1.28, 1.9);
+          camera.position.set(1.12, 1.12, 1.38);
         } else {
           const entries = Object.entries(CAD_PARTS);
           const cadGeometries = await Promise.all(
@@ -633,7 +643,7 @@ export default function ThreeViewport({
         const resetCamera = () => {
           if (latest.current.robotType === "unitree-g1") {
             orbit.target.set(0, 0.72, 0);
-            const offset = new THREE.Vector3(1.65, 0.56, 1.9);
+            const offset = new THREE.Vector3(1.12, 0.40, 1.38);
             orbit.radius = offset.length();
             orbit.theta = Math.atan2(offset.x, offset.z);
             orbit.phi = Math.acos(offset.y / orbit.radius);
@@ -714,6 +724,33 @@ export default function ThreeViewport({
             const radians = (degrees * Math.PI) / 180;
             pivot.quaternion.setFromAxisAngle(pivot.userData.axis, radians);
           });
+
+          // Animate the official Unitree URDF leg/arm joints as an articulated gait preview.
+          // This drives the actual knee, hip, ankle and shoulder pivots; it is not a physics-based balance controller.
+          if (current.robotType === "unitree-g1" && current.running) {
+            const phase = (performance.now() / 1000) * Math.PI * 2 * 0.9;
+            const left = Math.sin(phase);
+            const right = Math.sin(phase + Math.PI);
+            const gait: Record<string, number> = {
+              left_hip_pitch_joint: 0.24 * left,
+              right_hip_pitch_joint: 0.24 * right,
+              left_hip_roll_joint: 0.035 * Math.cos(phase),
+              right_hip_roll_joint: -0.035 * Math.cos(phase),
+              left_knee_joint: 0.62 * Math.max(0, -left),
+              right_knee_joint: 0.62 * Math.max(0, -right),
+              left_ankle_pitch_joint: -0.18 * left,
+              right_ankle_pitch_joint: -0.18 * right,
+              left_shoulder_pitch_joint: -0.20 * right,
+              right_shoulder_pitch_joint: -0.20 * left,
+              left_elbow_joint: -0.28,
+              right_elbow_joint: -0.28,
+              waist_yaw_joint: 0.035 * Math.sin(phase * 0.5),
+            };
+            for (const [name, angle] of Object.entries(gait)) {
+              const pivot = humanoidGaitJoints.get(name);
+              if (pivot) pivot.quaternion.setFromAxisAngle(pivot.userData.axis, angle);
+            }
+          }
         };
 
         updateCamera();
