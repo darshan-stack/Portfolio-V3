@@ -53,7 +53,7 @@ export default function PhysicalAIPlayground() {
       20,
       hand.pinch ? -115 : -60,
     ]);
-    if (hand.pinch && !pinchRef.current) {
+    if (hand.pinch && pickedIdRef.current === null) {
       const nearest = objectsRef.current
         .map((item) => ({ item, distance: Math.hypot(item.x - targetX, item.z - targetZ) }))
         .sort((a, b) => a.distance - b.distance)[0];
