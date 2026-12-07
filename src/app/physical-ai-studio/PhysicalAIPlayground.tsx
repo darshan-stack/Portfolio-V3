@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import ThreeViewport from "./ThreeViewport";
 import {
   Box, Circle, Cylinder, Hand, Play, Pause, RotateCcw, Save,
   Trash2, MousePointer2, Move3D, Grid3X3, Camera, Bot,
@@ -176,7 +177,7 @@ export default function PhysicalAIPlayground() {
             <button onClick={()=>setCamera({yaw:-.72,pitch:.62,distance:12})} title="Reset camera" className="rounded-md p-2 text-slate-400 hover:bg-slate-800"><Camera size={15}/></button>
           </div>
         </div>
-        <canvas ref={canvasRef} className="min-h-[500px] w-full flex-1 touch-none cursor-crosshair" onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={pointerUp} onWheel={wheel} aria-label="Interactive perspective 3D robotics scene"/>
+        <ThreeViewport objects={objects} selected={selected} onSelect={setSelected} onMove={(id,x,z)=>setObjects(p=>p.map(o=>o.id===id?{...o,x,z}:o))} angles={angles} showGrid={showGrid} showRobot={showRobot} />
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 px-3 py-2 text-[10px] text-slate-500"><span aria-live="polite">{notice}</span><span>{objects.length} objects · {running?"Simulation running":"Paused"} · local scene</span></div>
       </section>
       <aside className="space-y-3 rounded-xl border border-slate-800 bg-slate-900/90 p-3">
