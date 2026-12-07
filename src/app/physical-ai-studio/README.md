@@ -69,3 +69,29 @@ The hand controller is a browser-side interaction demo. Pick-and-place moves the
 - Move close to an object and pinch thumb + index finger to pick it up. Continue pinching to carry it, then release to place it.
 - Camera access requires HTTPS or localhost. Use good lighting and keep the hand in frame.
 - This is a visual browser demo, not a physical robot controller or a calibrated physics/IK simulation.
+
+## Unitree G1 humanoid CAD
+
+The robot selector can switch from the Koch low-cost arm to the **Unitree G1 29-DoF humanoid**. The humanoid viewport loads the upstream URDF and the visual STL files referenced by that URDF; it does not replace the CAD with a generated primitive model.
+
+- Upstream repository: https://github.com/unitreerobotics/unitree_ros
+- Pinned source revision: `de7f712acbe0b9dde77ca4e1c35183396c2a9b82`
+- URDF: `robots/g1_description/g1_29dof_mode_11.urdf`
+- Mesh directory: `robots/g1_description/meshes/`
+- Upstream license: BSD 3-Clause; copyright © 2016–2022 HangZhou YuShu TECHNOLOGY CO.,LTD. ("Unitree Robotics"). See https://github.com/unitreerobotics/unitree_ros/blob/de7f712acbe0b9dde77ca4e1c35183396c2a9b82/LICENSE.
+- All mesh files are fetched from jsDelivr at the pinned revision, with `raw.githubusercontent.com` as a fallback. Assets are not copied into this repository.
+
+### Humanoid teleoperation demo
+
+- Select **Humanoid · Unitree G1** in the Robot Model section.
+- Use **Arrow Up / Arrow Down** (or W / Arrow Down) to move forward/back, **Arrow Left / Arrow Right** to strafe, and **Q / E** to rotate.
+- Press **S** or use **Pick nearest object / Place held object** to attach the nearest scene object to the virtual hand and release it at the current robot pose.
+- On touchscreens, use the on-screen directional pad and Pick / Place button.
+- The Inspector's five joint sliders preview selected shoulder, elbow and waist joints; they do not expose all 29 actuators.
+
+### Scope and limitations
+
+This is a browser-side kinematic visualization/controller demo. The model uses the official visual URDF/STL geometry and selected URDF joint origins/axes, but it is **not** a complete MuJoCo or Gazebo simulation. Base movement is scripted translation/rotation, not locomotion; it does not implement whole-body balance, contact-aware foot placement, torque/PD control, self-collision, calibrated gripper contacts or safe real-robot teleoperation. The pick/place control attaches a scene object to a virtual hand transform and releases it at a target transform; it is not a physically validated grasp. Do not connect this browser controller to a physical Unitree robot.
+
+The upstream `unitree_ros` repository documents the robot descriptions and a BSD 3-Clause license. Its README also distinguishes low-level joint simulation from high-level walking control. The Studio therefore describes this feature as a CAD/kinematic demo rather than a full humanoid dynamics simulator.
+

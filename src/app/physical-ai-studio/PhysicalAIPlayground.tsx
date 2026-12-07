@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTheme } from "next-themes";
 import ThreeViewport from "./ThreeViewport";
 import StudioPhysicsRuntime from "./StudioPhysicsRuntime";
@@ -8,7 +8,7 @@ import WebcamHandController from "./WebcamHandController";
 import MissionCopilot from "./MissionCopilot";
 import {
   Box, Circle, Cylinder, Hand, Play, Pause, RotateCcw, Save,
-  Trash2, Grid3X3, Camera, Bot,
+  Trash2, Grid3X3, Camera, Bot, ArrowUp, ArrowDown, ArrowLeft, ArrowRight,
 } from "lucide-react";
 
 type Kind = "cube" | "sphere" | "cylinder";
@@ -26,6 +26,9 @@ export default function PhysicalAIPlayground() {
   const [objects, setObjects] = useState(initial);
   const [selected, setSelected] = useState<number | null>(1);
   const [angles, setAngles] = useState([0, 28, -48, 20, -60]);
+  const [robotType, setRobotType] = useState<"arm" | "unitree-g1">("arm");
+  const [robotPose, setRobotPose] = useState({ x: 0, z: 0, yaw: 0 });
+  const [heldHumanoidObject, setHeldHumanoidObject] = useState<number | null>(null);
   const [running, setRunning] = useState(false);
   const [notice, setNotice] = useState("Local 3D demo · ROS disconnected");
   const handlePhysicsStatus = useCallback((status: string) => setNotice(status), []);
@@ -36,6 +39,91 @@ export default function PhysicalAIPlayground() {
   objectsRef.current = objects;
   const pinchRef = useRef(false);
   const pickedIdRef = useRef<number | null>(null);
+
+  const moveHumanoid = useCallback((direction: "forward" | "back" | "left" | "right" | "turn-left" | "turn-right" | "stop") => {
+    if (!running) { setNotice("Press Play to enable humanoid teleoperation"); return; }
+    setRobotPose((pose) => {
+      const step = 0.12;
+      const next = { ...pose };
+      if (direction === "forward") next.z -= step;
+      if (direction === "back") next.z += step;
+      if (direction === "left") next.x -= step;
+      if (direction === "right") next.x += step;
+      if (direction === "turn-left") next.yaw += 0.16;
+      if (direction === "turn-right") next.yaw -= 0.16;
+      if (direction === "stop") return pose;
+      next.x = Math.max(-0.82, Math.min(0.82, next.x));
+      next.z = Math.max(-0.82, Math.min(0.82, next.z));
+      return next;
+    });
+  }, [running]);
+
+  const toggleHumanoidGrasp = useCallback(() => {
+    if (!running) { setNotice("Press Play to enable pick-and-place"); return; }
+    if (heldHumanoidObject !== null) {
+      const id = heldHumanoidObject;
+      const item = objectsRef.current.find((object) => object.id === id);
+      setObjects((current) => current.map((object) => object.id === id
+        ? { ...object, x: robotPose.x + 0.28, y: 0.035, z: robotPose.z - 0.08 }
+        : object));
+      setHeldHumanoidObject(null);
+      setNotice(item ? `Placed ${item.name} · gripper released (S)` : "Object released");
+      return;
+    }
+    const reachable = objectsRef.current
+      .map((item) => ({ item, distance: Math.hypot(item.x - robotPose.x, item.z - robotPose.z) }))
+      .sort((a, b) => a.distance - b.distance);
+    const nearest = reachable[0];
+    if (!nearest || nearest.distance > 0.78) {
+      setNotice("No object in reach · move the G1 closer with the arrow keys");
+      return;
+    }
+    setHeldHumanoidObject(nearest.item.id);
+    setSelected(nearest.item.id);
+    setObjects((current) => current.map((object) => object.id === nearest.item.id
+      ? { ...object, x: robotPose.x + 0.28, y: 0.44, z: robotPose.z - 0.08 }
+      : object));
+    setNotice(`Picked ${nearest.item.name} · press S again to place`);
+  }, [heldHumanoidObject, robotPose, running]);
+
+  useEffect(() => {
+    if (robotType !== "unitree-g1") return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!running) return;
+      const target = event.target as HTMLElement | null;
+      if (target && ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;
+      const key = event.key.toLowerCase();
+      const directions: Record<string, "forward" | "back" | "left" | "right" | "turn-left" | "turn-right"> = {
+        arrowup: "forward", w: "forward",
+        arrowdown: "back",
+        arrowleft: "left", a: "left",
+        arrowright: "right", d: "right",
+        q: "turn-left", e: "turn-right",
+      };
+      const direction = directions[key];
+      if (direction) {
+        event.preventDefault();
+        moveHumanoid(direction);
+      } else if (key === "s" && !event.repeat) {
+        event.preventDefault();
+        toggleHumanoidGrasp();
+      } else if (key === "escape" && heldHumanoidObject !== null) {
+        const id = heldHumanoidObject;
+        setObjects((current) => current.map((object) => object.id === id ? { ...object, y: 0.035 } : object));
+        setHeldHumanoidObject(null);
+        setNotice("Held object safely released");
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [robotType, running, heldHumanoidObject, moveHumanoid, toggleHumanoidGrasp]);
+
+  useEffect(() => {
+    if (heldHumanoidObject === null) return;
+    setObjects((current) => current.map((object) => object.id === heldHumanoidObject
+      ? { ...object, x: robotPose.x + 0.28, y: 0.44, z: robotPose.z - 0.08 }
+      : object));
+  }, [robotPose, heldHumanoidObject]);
 
   const handleHandUpdate = useCallback((hand: { x: number; y: number; pinch: boolean } | null) => {
     if (!hand) {
@@ -91,14 +179,14 @@ export default function PhysicalAIPlayground() {
   const add=(kind:Kind)=>{const id=Math.max(0,...objects.map(o=>o.id))+1;const item={id,name:`${kind[0].toUpperCase()+kind.slice(1)} ${id}`,kind,x:0.16,y:kind==="sphere"?0.035:0.035,z:0.12,size:0.06,color:palette[(id-1)%palette.length]};setObjects(p=>[...p,item]);setSelected(id);setNotice(`${item.name} added to scene`);};
   const update=(patch:Partial<SceneObject>)=>{if(selected!==null)setObjects(p=>p.map(o=>o.id===selected?{...o,...patch}:o));};
   const remove=()=>{setObjects(p=>p.filter(o=>o.id!==selected));setSelected(null);setNotice("Selected object removed");};
-  const exportScene=()=>{const data={schema:"physical-ai-scene/v2",createdAt:new Date().toISOString(),robot:{model:"Alexander Koch low_cost_robot",sourceRevision:"0602b0c1e6a67d8f6ab96f81d1378639018d98af",visible:showRobot,jointAngles:angles},objects};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="physical-ai-scene.json";a.click();URL.revokeObjectURL(url);setNotice("Scene exported as JSON");};
+  const exportScene=()=>{const data={schema:"physical-ai-scene/v2",createdAt:new Date().toISOString(),robot:{model:robotType==="unitree-g1"?"Unitree G1 29-DoF":"Alexander Koch low_cost_robot",sourceRevision:robotType==="unitree-g1"?"de7f712acbe0b9dde77ca4e1c35183396c2a9b82":"0602b0c1e6a67d8f6ab96f81d1378639018d98af",visible:showRobot,jointAngles:angles,pose:robotPose},objects};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="physical-ai-scene.json";a.click();URL.revokeObjectURL(url);setNotice("Scene exported as JSON");};
   return <main className={`studio-workspace ${isDark ? "studio-dark" : "studio-light"} mx-auto w-full max-w-[1800px] px-3 py-5 sm:px-6`}>
     <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
       <div><div className="flex items-center gap-2 text-[10px] uppercase tracking-[.24em] text-orange-400"><span className="h-2 w-2 rounded-full bg-emerald-400"/>Physical AI / Simulation</div><h1 className="studio-title mt-1 text-3xl font-semibold tracking-tight">Workspace<span className="text-slate-500">.</span></h1></div>
       <div className="flex flex-wrap items-center gap-2">
         <button onClick={()=>setRunning(v=>!v)} className="flex items-center gap-2 rounded-lg bg-orange-500 px-4 py-2 text-xs font-semibold text-white hover:bg-orange-400">{running?<Pause size={14}/>:<Play size={14}/>} {running?"Pause":"Play"}</button>
         <button onClick={exportScene} className="flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-xs hover:bg-slate-800"><Save size={14}/>Save scene</button>
-        <button onClick={()=>{setObjects(initial);setSelected(1);setAngles([0,28,-48,20,-60]);setRunning(false);setNotice("Scene reset");}} className="flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-xs hover:bg-slate-800"><RotateCcw size={14}/>Reset</button>
+        <button onClick={()=>{setObjects(initial);setSelected(1);setAngles([0,28,-48,20,-60]);setRunning(false);setRobotPose({x:0,z:0,yaw:0});setHeldHumanoidObject(null);setNotice("Scene reset");}} className="flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-xs hover:bg-slate-800"><RotateCcw size={14}/>Reset</button>
       </div>
     </header>
     <section className="grid min-h-[680px] gap-3 xl:grid-cols-[210px_minmax(0,1fr)_260px]">
@@ -106,10 +194,12 @@ export default function PhysicalAIPlayground() {
         <div className="mb-3 flex items-center gap-2 text-xs font-semibold"><Box size={15} className="text-orange-400"/>Scene assets</div><div className="mb-3 rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-2 text-[10px] leading-4 text-emerald-200">REAL CAD MODEL<br/>Koch low_cost_robot · MIT<br/><a className="underline underline-offset-2" href="https://github.com/AlexanderKoch-Koch/low_cost_robot" target="_blank" rel="noreferrer">Source repository ↗</a></div>
         <div className="mb-2 text-[9px] font-semibold tracking-widest text-slate-500">ADD OBJECT</div>
         {[["cube",Box],["sphere",Circle],["cylinder",Cylinder]].map(([kind,Icon])=>{const I=Icon as typeof Box;return <button key={kind as string} onClick={()=>add(kind as Kind)} className="mb-1 flex w-full items-center gap-2 rounded-lg border border-slate-800 px-3 py-2 text-left text-xs capitalize hover:border-orange-400/50 hover:bg-slate-800"><I size={14} className="text-slate-400"/>{kind as string}<span className="ml-auto text-slate-500">+</span></button>;})}
-        <div className="mb-2 mt-5 text-[9px] font-semibold tracking-widest text-slate-500">ROBOT</div>
-        <button onClick={()=>setShowRobot(v=>!v)} className="flex w-full items-center gap-2 rounded-lg border border-slate-800 p-3 text-left"><Bot size={17} className="text-orange-400"/><span className="text-xs">Koch low-cost arm</span><span className={`ml-auto h-2 w-2 rounded-full ${showRobot?"bg-emerald-400":"bg-slate-600"}`}/></button>
+        <div className="mb-2 mt-5 text-[9px] font-semibold tracking-widest text-slate-500">ROBOT MODEL</div>
+        <button onClick={()=>{if(heldHumanoidObject!==null)setObjects(items=>items.map(item=>item.id===heldHumanoidObject?{...item,y:0.035}:item));setRobotType("arm");setHeldHumanoidObject(null);setRobotPose({x:0,z:0,yaw:0});setRunning(false);setNotice("Koch low-cost robotic arm selected");}} className={`mb-1 flex w-full items-center gap-2 rounded-lg border p-3 text-left ${robotType==="arm"?"border-orange-400/60 bg-orange-500/10":"border-slate-800"}`}><Bot size={16} className="text-orange-400"/><span className="text-xs">Robotic arm · Koch</span>{robotType==="arm"&&<span className="ml-auto text-[9px] text-emerald-300">ACTIVE</span>}</button>
+        <button onClick={()=>{if(heldHumanoidObject!==null)setObjects(items=>items.map(item=>item.id===heldHumanoidObject?{...item,y:0.035}:item));setRobotType("unitree-g1");setHeldHumanoidObject(null);setRobotPose({x:0,z:0,yaw:0});setAngles([0,0,0,0,0]);setRunning(true);setNotice("Loading official Unitree G1 29-DoF CAD model");}} className={`flex w-full items-center gap-2 rounded-lg border p-3 text-left ${robotType==="unitree-g1"?"border-orange-400/60 bg-orange-500/10":"border-slate-800"}`}><Bot size={16} className="text-cyan-300"/><span className="text-xs">Humanoid · Unitree G1</span>{robotType==="unitree-g1"&&<span className="ml-auto text-[9px] text-emerald-300">ACTIVE</span>}</button>
+        <button onClick={()=>setShowRobot(v=>!v)} className="mt-2 flex w-full items-center justify-between rounded-lg border border-slate-800 px-3 py-2 text-[10px] text-slate-400"><span>Robot visibility</span><span className={`h-2 w-2 rounded-full ${showRobot?"bg-emerald-400":"bg-slate-600"}`}/></button>
         <div className="mb-2 mt-5 text-[9px] font-semibold tracking-widest text-slate-500">HIERARCHY · {objects.length+ (showRobot?1:0)}</div>
-        {showRobot&&<button onClick={()=>setSelected(null)} className="mb-1 flex w-full items-center gap-2 rounded-md bg-slate-800/70 px-2 py-2 text-left text-[11px]"><Bot size={13} className="text-orange-400"/>Koch arm · 5 joints</button>}
+        {showRobot&&<button onClick={()=>setSelected(null)} className="mb-1 flex w-full items-center gap-2 rounded-md bg-slate-800/70 px-2 py-2 text-left text-[11px]"><Bot size={13} className="text-orange-400"/>{robotType==="unitree-g1"?"Unitree G1 · 29 DoF":"Koch arm · 5 joints"}</button>}
         {objects.map(o=><button key={o.id} onClick={()=>setSelected(o.id)} className={`mb-1 flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-[11px] ${selected===o.id?"bg-orange-500/15 text-orange-200":"text-slate-400 hover:bg-slate-800"}`}><span className="h-2 w-2 rounded-sm" style={{background:o.color}}/>{o.name}</button>)}
         <div className="mt-5 border-t border-slate-800 pt-3 text-[10px] leading-5 text-slate-500">Drag any object directly with the cursor to move it across the work surface. Drag empty space to orbit; use the mouse wheel to zoom. Select an object to edit its properties. The arm uses the source URDF joint chain and STL visual meshes.</div>
       </aside>
@@ -122,9 +212,9 @@ export default function PhysicalAIPlayground() {
             <button onClick={()=>window.dispatchEvent(new Event("physical-ai-reset-camera"))} title="Reset camera" className="rounded-md p-2 text-slate-400 hover:bg-slate-800"><Camera size={15}/></button>
           </div>
         </div>
-        <ThreeViewport transformMode={transformMode} objects={objects} selected={selected} onTransform={(id,patch)=>setObjects(items=>items.map(item=>item.id===id?{...item,...patch}:item))} onSelect={setSelected} onMove={(id,x,z)=>setObjects(p=>p.map(o=>o.id===id?{...o,x,z}:o))} angles={angles} showGrid={showGrid} showRobot={showRobot} />
-        <StudioPhysicsRuntime objects={objects} running={running} onStatus={handlePhysicsStatus} />
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 px-3 py-2 text-[10px] text-slate-500"><span aria-live="polite">{notice}</span><span>{objects.length} objects · {running?"Scene play active":"Paused"} · Koch CAD model</span></div>
+        <ThreeViewport key={robotType} robotType={robotType} robotPose={robotPose} transformMode={transformMode} objects={objects} selected={selected} onTransform={(id,patch)=>setObjects(items=>items.map(item=>item.id===id?{...item,...patch}:item))} onSelect={setSelected} onMove={(id,x,z)=>setObjects(p=>p.map(o=>o.id===id?{...o,x,z}:o))} angles={angles} showGrid={showGrid} showRobot={showRobot} />
+        {robotType === "arm" && <StudioPhysicsRuntime objects={objects} running={running} onStatus={handlePhysicsStatus} />}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 px-3 py-2 text-[10px] text-slate-500"><span aria-live="polite">{notice}</span><span>{objects.length} objects · {running?"Scene play active":"Paused"} · {robotType==="unitree-g1"?"Unitree G1":"Koch CAD arm"}</span></div>
       </section>
       <aside className="studio-panel space-y-3 rounded-xl border border-slate-800 bg-slate-900/90 p-3">
         <div className="flex items-center gap-2 text-xs font-semibold"><Hand size={15} className="text-orange-400"/>Inspector</div>
@@ -141,12 +231,26 @@ export default function PhysicalAIPlayground() {
           <label className="mb-2 block text-[10px] text-slate-400">Task command<input id="studio-task-command" placeholder="Pick the orange cube and place it on the table" className="mt-1 w-full rounded-md border border-slate-700 bg-slate-900 px-2 py-2 text-xs text-white"/></label>
           <div className="mb-3 flex gap-2"><button onClick={()=>window.dispatchEvent(new CustomEvent("studio-physics-command",{detail:(document.getElementById("studio-task-command") as HTMLInputElement)?.value}))} className="flex-1 rounded-md bg-orange-500 px-2 py-2 text-[10px] font-semibold text-white">Run task</button><button onClick={()=>window.dispatchEvent(new Event("studio-physics-stop"))} className="rounded-md border border-slate-700 px-3 py-2 text-[10px]">Stop</button></div>
           <div className="mb-3 text-[10px] uppercase tracking-widest text-slate-500">Robot joint controls</div>
-          {["Base yaw","Shoulder","Elbow","Wrist","Gripper"].map((label,i)=><label key={label} className="mb-3 block text-[10px] text-slate-400"><span className="mb-1 flex justify-between"><span>{label}</span><span className="font-mono text-slate-200">{angles[i]}°</span></span><input type="range" min={i===4?-140:-180} max={i===4?2:180} value={angles[i]} onChange={e=>setAngles(p=>p.map((a,j)=>j===i?Number(e.target.value):a))} className="w-full accent-orange-400"/></label>)}
+          {(robotType==="unitree-g1"?["L shoulder","R shoulder","L elbow","R elbow","Waist yaw"]:["Base yaw","Shoulder","Elbow","Wrist","Gripper"]).map((label,i)=><label key={label} className="mb-3 block text-[10px] text-slate-400"><span className="mb-1 flex justify-between"><span>{label}</span><span className="font-mono text-slate-200">{angles[i]}°</span></span><input type="range" min={i===4?-140:-180} max={i===4?2:180} value={angles[i]} onChange={e=>setAngles(p=>p.map((a,j)=>j===i?Number(e.target.value):a))} className="w-full accent-orange-400"/></label>)}
           <button onClick={()=>setAngles([0,28,-48,20,-60])} className="w-full rounded-md border border-slate-700 py-2 text-[10px] hover:bg-slate-800">Home pose</button>
         </div>
-        <WebcamHandController onHandUpdate={handleHandUpdate} />
+        {robotType === "unitree-g1" && <div className="studio-card rounded-lg border border-cyan-500/20 bg-cyan-500/5 p-3">
+          <div className="mb-2 flex items-center justify-between"><span className="text-[10px] uppercase tracking-widest text-cyan-200">Humanoid teleoperation</span><span className="text-[9px] text-emerald-300">KEYBOARD + TOUCH</span></div>
+          <p className="mb-3 text-[10px] leading-4 text-slate-400">Arrow keys / WASD move the virtual base. Q/E rotate. Press S or Pick / Place to attach or release the nearest object. This is kinematic browser teleoperation, not a balance or walking controller.</p>
+          <div className="mx-auto grid w-fit grid-cols-3 gap-1">
+            <span/><button aria-label="Move forward" onClick={()=>moveHumanoid("forward")} className="rounded-md border border-slate-700 bg-slate-900 p-3 text-slate-200 active:bg-cyan-500/30"><ArrowUp size={16}/></button><span/>
+            <button aria-label="Move left" onClick={()=>moveHumanoid("left")} className="rounded-md border border-slate-700 bg-slate-900 p-3 text-slate-200 active:bg-cyan-500/30"><ArrowLeft size={16}/></button>
+            <button aria-label="Stop movement" onClick={()=>moveHumanoid("stop")} className="rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-[10px] text-slate-400">STOP</button>
+            <button aria-label="Move right" onClick={()=>moveHumanoid("right")} className="rounded-md border border-slate-700 bg-slate-900 p-3 text-slate-200 active:bg-cyan-500/30"><ArrowRight size={16}/></button>
+            <span/><button aria-label="Move backward" onClick={()=>moveHumanoid("back")} className="rounded-md border border-slate-700 bg-slate-900 p-3 text-slate-200 active:bg-cyan-500/30"><ArrowDown size={16}/></button><span/>
+          </div>
+          <div className="mt-2 grid grid-cols-2 gap-2"><button onClick={()=>moveHumanoid("turn-left")} className="rounded-md border border-slate-700 py-2 text-[10px] text-slate-300">↶ Rotate left (Q)</button><button onClick={()=>moveHumanoid("turn-right")} className="rounded-md border border-slate-700 py-2 text-[10px] text-slate-300">↷ Rotate right (E)</button></div>
+          <button onClick={toggleHumanoidGrasp} className="mt-2 w-full rounded-md bg-cyan-600 px-3 py-2.5 text-[11px] font-semibold text-white hover:bg-cyan-500">{heldHumanoidObject===null?"Pick nearest object (S)":"Place held object (S)"}</button>
+          <p className="mt-2 text-[9px] text-slate-500" aria-live="polite">Pose · X {robotPose.x.toFixed(2)} m · Z {robotPose.z.toFixed(2)} m {heldHumanoidObject!==null?"· Object attached":""}</p>
+        </div>}
+        {robotType === "arm" && <WebcamHandController onHandUpdate={handleHandUpdate} />}
         <MissionCopilot onLoadDemo={loadDemoScene} />
-        <div className="studio-card rounded-lg bg-slate-950/50 p-3 text-[10px] leading-5 text-slate-500">Robot geometry: original low_cost_robot STL CAD assembled from its URDF link origins and five revolute joint axes. MIT licensed by Alexander Koch. The existing CAD arm is rendered from its URDF. Physics preview currently simulates rigid objects and table contact; CAD collision and grasp calibration remain in progress.</div>
+        <div className="studio-card rounded-lg bg-slate-950/50 p-3 text-[10px] leading-5 text-slate-500">{robotType==="unitree-g1"?"Robot geometry: official Unitree G1 29-DoF URDF and STL visual meshes loaded from unitreerobotics/unitree_ros at a pinned revision. BSD-3-Clause attribution is documented in the Studio README. Locomotion and grasping are kinematic browser controls; whole-body balance, collision dynamics and torque control are not implemented.":"Robot geometry: original low_cost_robot STL CAD assembled from its URDF link origins and five revolute joint axes. MIT licensed by Alexander Koch. Physics preview simulates rigid objects and table contact; CAD collision and grasp calibration remain in progress."}</div>
       </aside>
     </section>
   </main>;
