@@ -68,7 +68,7 @@ function SceneObjectMesh({ item, selected, onSelect }: {
 
 function WorkbenchScene({ objects, selectedId, onSelect, onMove, angles, gripper, playing }: {
   objects: SceneObject[]; selectedId: number | null; onSelect: (id:number) => void;
-  angles: number[]; gripper: number; playing: boolean;
+  angles: number[]; playing: boolean;
 }) {
   return <Canvas shadows camera={{ position:[6,5.2,7], fov:42 }} dpr={[1,1.5]}>
     <color attach="background" args={['#111827']} />
@@ -125,7 +125,7 @@ export default function PhysicalAIPlayground() {
       </aside>
       <div className="overflow-hidden rounded-xl border border-slate-800 bg-slate-950">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 px-4 py-3"><div className="flex items-center gap-2 text-xs"><Activity size={14} className="text-emerald-400"/><span>Scene viewport</span><span className="rounded bg-slate-800 px-2 py-0.5 text-[9px] text-slate-400">SIMULATED</span></div><div className="flex gap-2"><button onClick={()=>setPlaying((v)=>!v)} className="flex items-center gap-1.5 rounded-md bg-orange-500 px-3 py-2 text-[10px] font-semibold text-slate-950 hover:bg-orange-400">{playing?<Pause size={12}/>:<Play size={12}/>} {playing?'Pause':'Play'}</button><button onClick={()=>setAngles([0,28,-52,24])} className="rounded-md border border-slate-700 px-3 py-2 text-[10px] hover:bg-slate-800">Home pose</button></div></div>
-        <div className="h-[420px] w-full sm:h-[540px]"><WorkbenchScene objects={objects} selectedId={selectedId} onSelect={setSelectedId} angles={angles} gripper={gripper}/></div>
+        <div className="h-[420px] w-full sm:h-[540px]"><WorkbenchScene objects={objects} selectedId={selectedId} onSelect={setSelectedId} angles={angles}/></div>
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 px-4 py-3 text-[10px] text-slate-500"><span aria-live="polite">{notice}</span><span>{objects.length} scene objects · 4 controlled joints</span></div>
       </div>
       <aside className="space-y-3 rounded-xl border border-slate-800 bg-slate-900/80 p-4">
