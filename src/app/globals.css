@@ -621,7 +621,7 @@
 .studio-light .studio-empty-state {
   border-color: #cbd5e1; color: #475569; background: #ffffff;
 }
-.studio-light [class*="text-slate-"] { color: #475569 !important; }
+.studio-light .studio-panel [class*="text-slate-"] { color: #475569 !important; }
 .studio-light .studio-title [class*="text-slate-"] { color: #64748b !important; }
 .studio-light .studio-panel button { color: #334155; }
 .studio-light .studio-panel button:hover { background-color: #e8eef5; }
