@@ -110,6 +110,10 @@ export default function ThreeViewport({
     const objectMeshes = new Map<number, any>();
     const ownedGeometries: any[] = [];
     const ownedMaterials: any[] = [];
+    let lidarPoints: any;
+    let mapMesh: any;
+    let scanListener: ((event: Event) => void) | undefined;
+    let mapListener: ((event: Event) => void) | undefined;
 
     const start = async () => {
       try {
@@ -228,6 +232,78 @@ export default function ThreeViewport({
         addPart(j5, cad.gripperMoving, [0.008443, -0.141678, -0.177687]);
 
         const robotJoints = [j1, j2, j3, j4, j5];
+
+        // Render real ROS LaserScan and OccupancyGrid messages in the browser.
+        const lidarMaterial = new THREE.PointsMaterial({ color: "#22d3ee", size: 0.018, sizeAttenuation: true });
+        ownedMaterials.push(lidarMaterial);
+        lidarPoints = new THREE.Points(new THREE.BufferGeometry(), lidarMaterial);
+        lidarPoints.name = "ROS LaserScan /scan";
+        scene.add(lidarPoints);
+
+        const handleLaserScan = (event: Event) => {
+          const message = (event as CustomEvent).detail;
+          if (!message || !Array.isArray(message.ranges)) return;
+          const positions: number[] = [];
+          for (let index = 0; index < message.ranges.length; index += 1) {
+            const range = message.ranges[index];
+            if (!Number.isFinite(range) || range < message.range_min || range > message.range_max) continue;
+            const angle = message.angle_min + index * message.angle_increment;
+            positions.push(range * Math.cos(angle), 0.025, range * Math.sin(angle));
+          }
+          const geometry = new THREE.BufferGeometry();
+          geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+          geometry.computeBoundingSphere();
+          const previous = lidarPoints.geometry;
+          lidarPoints.geometry = geometry;
+          previous?.dispose?.();
+        };
+
+        const handleOccupancyGrid = (event: Event) => {
+          const message = (event as CustomEvent).detail;
+          if (!message?.info || !Array.isArray(message.data)) return;
+          const { width, height, resolution, origin } = message.info;
+          if (!width || !height || width * height !== message.data.length || width * height > 4000000) return;
+          const pixels = new Uint8Array(width * height * 4);
+          for (let row = 0; row < height; row += 1) {
+            for (let col = 0; col < width; col += 1) {
+              const value = message.data[col + row * width];
+              const pixel = (col + (height - row - 1) * width) * 4;
+              const gray = value < 0 ? 95 : 255 - Math.round(Math.max(0, Math.min(100, value)) * 2.35);
+              pixels[pixel] = gray;
+              pixels[pixel + 1] = gray;
+              pixels[pixel + 2] = gray;
+              pixels[pixel + 3] = value < 0 ? 95 : 225;
+            }
+          }
+          const texture = new THREE.DataTexture(pixels, width, height, THREE.RGBAFormat);
+          texture.magFilter = THREE.NearestFilter;
+          texture.minFilter = THREE.NearestFilter;
+          texture.needsUpdate = true;
+          const geometry = new THREE.PlaneGeometry(width * resolution, height * resolution);
+          const material = new THREE.MeshBasicMaterial({ map: texture, transparent: true, side: THREE.DoubleSide, depthWrite: false });
+          const nextMap = new THREE.Mesh(geometry, material);
+          nextMap.name = "ROS OccupancyGrid /map";
+          const q = origin?.orientation ?? { z: 0, w: 1 };
+          nextMap.quaternion.set(q.z ?? 0, 0, 0, q.w ?? 1);
+          nextMap.position.y = -0.18;
+          nextMap.position.set(
+            (origin?.position?.x ?? 0) + width * resolution / 2,
+            0.012,
+            (origin?.position?.y ?? 0) + height * resolution / 2,
+          );
+          if (mapMesh) {
+            scene.remove(mapMesh);
+            mapMesh.geometry.dispose();
+            mapMesh.material.map?.dispose?.();
+            mapMesh.material.dispose();
+          }
+          mapMesh = nextMap;
+          scene.add(mapMesh);
+        };
+        scanListener = handleLaserScan;
+        mapListener = handleOccupancyGrid;
+        window.addEventListener("physical-ai-laser-scan", scanListener);
+        window.addEventListener("physical-ai-occupancy-grid", mapListener);
 
         const orbit = {
           down: false,
@@ -429,6 +505,14 @@ export default function ThreeViewport({
       cancelAnimationFrame(frame);
       resize?.disconnect();
       cleanupEvents?.();
+      if (scanListener) window.removeEventListener("physical-ai-laser-scan", scanListener);
+      if (mapListener) window.removeEventListener("physical-ai-occupancy-grid", mapListener);
+      lidarPoints?.geometry?.dispose?.();
+      if (mapMesh) {
+        mapMesh.geometry.dispose();
+        mapMesh.material.map?.dispose?.();
+        mapMesh.material.dispose();
+      }
       renderer?.dispose();
       scene?.traverse((object: any) => {
         if (object.geometry && !ownedGeometries.includes(object.geometry)) object.geometry.dispose?.();
@@ -444,7 +528,7 @@ export default function ThreeViewport({
     <div
       ref={host}
       className="min-h-[500px] w-full flex-1 touch-none cursor-grab"
-      aria-label="Three.js viewport displaying original low_cost_robot CAD meshes"
+      aria-label="Three.js viewport displaying robot CAD, live ROS LaserScan points and ROS occupancy grid"
     />
   );
 }
