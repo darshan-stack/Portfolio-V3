@@ -1,7 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Activity, Box, Camera, CircleHelp, Hand, Pause, Play, Plus, RotateCcw, Save, Settings2, Trash2, X } from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
+import { Activity, Box, Camera, CircleHelp, Hand, Pause, Play, Plus, RotateCcw, Save, Settings2, Trash2 } from 'lucide-react';
+import { Canvas, useFrame } from '@react-three/fiber';
+import { ContactShadows, Environment, Grid, OrbitControls } from '@react-three/drei';
+import type { Group, Mesh } from 'three';
 
 type ObjectKind = 'cube' | 'sphere' | 'cylinder';
 type SceneObject = { id: number; kind: ObjectKind; color: string; x: number; z: number; size: number };
@@ -12,20 +15,19 @@ function RobotArm({ baseAngle, shoulderAngle, elbowAngle, wristAngle, gripper, o
   baseAngle: number; shoulderAngle: number; elbowAngle: number; wristAngle: number; gripper: number;
   onTarget: (target: {x:number; z:number}) => void;
 }) {
-  const baseRef = useRef<THREE.Group>(null);
+  const baseRef = useRef<Group>(null);
   const shoulderRef = useRef<THREE.Group>(null);
   const elbowRef = useRef<THREE.Group>(null);
   const wristRef = useRef<THREE.Group>(null);
   const groupRef = useRef<THREE.Group>(null);
-  const { useFrame } = requireFiber();
-  useFrame(() => {
+    useFrame(() => {
     if (baseRef.current) baseRef.current.rotation.y = baseAngle * Math.PI / 180;
     if (shoulderRef.current) shoulderRef.current.rotation.z = shoulderAngle * Math.PI / 180;
     if (elbowRef.current) elbowRef.current.rotation.z = elbowAngle * Math.PI / 180;
     if (wristRef.current) wristRef.current.rotation.z = wristAngle * Math.PI / 180;
   });
   return (
-    <group ref={groupRef} position={[0, 0.16, 0]}>
+    <group position={[0, 0.16, 0]}>
       <group ref={baseRef}>
         <mesh position={[0,0.13,0]} castShadow receiveShadow><cylinderGeometry args={[0.38,0.42,0.26,32]} /><meshStandardMaterial color="#334155" metalness={0.55} roughness={0.38} /></mesh>
         <mesh position={[0,0.32,0]} castShadow><cylinderGeometry args={[0.2,0.25,0.16,24]} /><meshStandardMaterial color="#64748b" metalness={0.6} /></mesh>
@@ -49,23 +51,16 @@ function RobotArm({ baseAngle, shoulderAngle, elbowAngle, wristAngle, gripper, o
   );
 }
 
-// Isolate the renderer hook import so the scene stays in one feature module.
-function requireFiber() {
-  return { useFrame: fiberUseFrame };
-}
-import { useFrame as fiberUseFrame, Canvas, ThreeEvent } from '@react-three/fiber';
-import { Grid, OrbitControls, ContactShadows, Environment } from '@react-three/drei';
-
 function SceneObjectMesh({ item, selected, onSelect, onMove }: {
   item: SceneObject; selected: boolean; onSelect: () => void; onMove: (x:number,z:number) => void;
 }) {
-  const ref = useRef<THREE.Mesh>(null);
+  const ref = useRef<Mesh>(null);
   const shape = item.kind === 'sphere'
     ? <sphereGeometry args={[item.size * 0.48, 24, 16]} />
     : item.kind === 'cylinder'
       ? <cylinderGeometry args={[item.size * 0.42, item.size * 0.42, item.size, 24]} />
       : <boxGeometry args={[item.size, item.size, item.size]} />;
-  return <mesh ref={ref} position={[item.x, item.kind === 'sphere' ? item.size * 0.48 : item.size * 0.5, item.z]} castShadow receiveShadow onClick={(event) => { event.stopPropagation(); onSelect(); }} onPointerUp={(event) => { if (event.buttons === 0 && event.object.userData.dragging) { const point = event.point; onMove(clamp(point.x,-3.4,3.4),clamp(point.z,-2.3,2.3)); event.object.userData.dragging = false; } }} onPointerDown={(event) => { event.stopPropagation(); onSelect(); event.object.userData.dragging = true; }}>
+  return <mesh ref={ref} position={[item.x, item.kind === 'sphere' ? item.size * 0.48 : item.size * 0.5, item.z]} castShadow receiveShadow onClick={(event) => { event.stopPropagation(); onSelect(); }} onPointerDown={(event) => { event.stopPropagation(); onSelect(); }}>
     {shape}
     <meshStandardMaterial color={item.color} roughness={0.55} metalness={0.08} emissive={selected ? item.color : '#000000'} emissiveIntensity={selected ? 0.12 : 0} />
   </mesh>;
@@ -75,10 +70,7 @@ function WorkbenchScene({ objects, selectedId, onSelect, onMove, angles, gripper
   objects: SceneObject[]; selectedId: number | null; onSelect: (id:number) => void; onMove: (id:number,x:number,z:number) => void;
   angles: number[]; gripper: number; playing: boolean;
 }) {
-  const time = useRef(0);
-  const { useFrame } = requireFiber();
-  useFrame((_, delta) => { if (playing) time.current += Math.min(delta,0.04); });
-  return <Canvas shadows camera={{ position:[6,5.2,7], fov:42 }} dpr={[1,1.5]}>
+    return <Canvas shadows camera={{ position:[6,5.2,7], fov:42 }} dpr={[1,1.5]}>
     <color attach="background" args={['#111827']} />
     <ambientLight intensity={0.65} />
     <directionalLight position={[5,8,5]} intensity={2.2} castShadow shadow-mapSize-width={1024} shadow-mapSize-height={1024} />
@@ -115,7 +107,6 @@ export default function PhysicalAIPlayground() {
   const removeObject = () => { if(selectedId===null)return; setObjects((prev)=>prev.filter((o)=>o.id!==selectedId)); setSelectedId(null); setNotice('Object removed'); };
   const reset = () => { setObjects([{id:1,kind:'cube',color:'#f97316',x:1.7,z:0.4,size:0.55},{id:2,kind:'cube',color:'#38bdf8',x:2.5,z:-0.35,size:0.55},{id:3,kind:'cylinder',color:'#a78bfa',x:1.8,z:-1.25,size:0.58}]); setNextId(4); setSelectedId(1); setAngles([0,28,-52,24]); setGripper(70); setPlaying(false); setNotice('Scene reset'); };
   const addPreset = () => { setObjects([{id:1,kind:'cube',color:'#f97316',x:1.7,z:0.4,size:0.55},{id:2,kind:'cube',color:'#38bdf8',x:2.5,z:-0.35,size:0.55},{id:3,kind:'cylinder',color:'#a78bfa',x:1.8,z:-1.25,size:0.58}]); setSelectedId(1); setNextId(4); setNotice('Tabletop pick-and-place scene loaded'); };
-  const runDemo = () => { setPlaying(true); setAngles([0,42,-73,32]); setNotice('Demo pose loaded · Adjust joints to explore'); };
   const saveScene = () => { const payload={schema:'physical-ai-studio-scene/v1',createdAt:new Date().toISOString(),robot:{model:'educational-4-axis-arm',jointAngles:angles,gripper},objects}; const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='physical-ai-scene.json'; a.click(); URL.revokeObjectURL(url); setNotice('Scene configuration exported'); };
   const controls = useMemo(()=>angles.map((value,index)=><label key={angleNames[index]} className="block"><span className="mb-1 flex justify-between text-xs text-slate-400"><span>{angleNames[index]}</span><span className="font-mono text-slate-200">{Math.round(value)}°</span></span><input aria-label={`${angleNames[index]} joint angle`} type="range" min={index===0?-180:-120} max={index===0?180:120} value={value} onChange={(event)=>setAngles((prev)=>prev.map((v,i)=>i===index?Number(event.target.value):v))} className="w-full accent-orange-400" /></label>),[angles]);
   return <main className="mx-auto w-full max-w-[1500px] px-3 py-6 text-slate-100 sm:px-6">
