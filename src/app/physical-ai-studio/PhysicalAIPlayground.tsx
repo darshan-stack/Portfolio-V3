@@ -11,15 +11,13 @@ type SceneObject = { id: number; kind: ObjectKind; color: string; x: number; z: 
 const COLORS = ['#f97316', '#38bdf8', '#a78bfa', '#34d399', '#facc15'];
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
-function RobotArm({ baseAngle, shoulderAngle, elbowAngle, wristAngle, gripper, onTarget }: {
+function RobotArm({ baseAngle, shoulderAngle, elbowAngle, wristAngle, gripper }: {
   baseAngle: number; shoulderAngle: number; elbowAngle: number; wristAngle: number; gripper: number;
-  onTarget: (target: {x:number; z:number}) => void;
 }) {
   const baseRef = useRef<Group>(null);
   const shoulderRef = useRef<Group>(null);
   const elbowRef = useRef<Group>(null);
   const wristRef = useRef<Group>(null);
-  const groupRef = useRef<THREE.Group>(null);
     useFrame(() => {
     if (baseRef.current) baseRef.current.rotation.y = baseAngle * Math.PI / 180;
     if (shoulderRef.current) shoulderRef.current.rotation.z = shoulderAngle * Math.PI / 180;
