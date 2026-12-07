@@ -119,7 +119,7 @@ async function loadUnitreeG1(THREE: any) {
   const meshFiles = new Set<string>();
   const readVector = (value: string | null, fallback = [0, 0, 0]) => {
     if (!value) return fallback;
-    const values = value.trim().split(/\\s+/).map(Number);
+    const values = value.trim().split(/\s+/).map(Number);
     return values.length === 3 && values.every(Number.isFinite) ? values : fallback;
   };
 
@@ -134,7 +134,7 @@ async function loadUnitreeG1(THREE: any) {
       const scale = readVector(mesh.getAttribute("scale"), [1, 1, 1]);
       const record = {
         link: linkName,
-        filename: filename.replace(/^meshes\\//, ""),
+        filename: filename.split("/").pop() ?? filename,
         xyz: readVector(origin?.getAttribute("xyz") ?? null),
         rpy: readVector(origin?.getAttribute("rpy") ?? null),
         material,
