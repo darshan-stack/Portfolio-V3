@@ -1,5 +1,8 @@
 "use client";
 
+// Three.js is dynamically loaded from a pinned browser ESM URL; its runtime namespace has no local TS declarations.
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import { useEffect, useRef } from "react";
 
 type Item = { id: number; kind: "cube" | "sphere" | "cylinder"; x: number; y: number; z: number; size: number; color: string };
@@ -17,16 +20,67 @@ const importModule = (url: string) =>
   (new Function("u", "return import(u)") as (u: string) => Promise<any>)(url);
 
 const MODEL_REVISION = "0602b0c1e6a67d8f6ab96f81d1378639018d98af";
-const MODEL_ROOT = `https://raw.githubusercontent.com/AlexanderKoch-Koch/low_cost_robot/${MODEL_REVISION}/simulation/low_cost_robot/assets`;
+const MODEL_ROOT = `https://cdn.jsdelivr.net/gh/AlexanderKoch-Koch/low_cost_robot@${MODEL_REVISION}/simulation/low_cost_robot/assets`;
 
 const CAD_PARTS = {
   base: "base_link.stl",
   shoulderBase: "first-bracket-motor_1.stl",
   upperArm: "shoulder-to-elbow-motor_v1_1.stl",
   forearm: "elbow-to-wrist-motor-reference_v1_1.stl",
-  gripperStatic: "gripper-static-motor_v2_1.stl",
+  gripperStaticPt1: "gripper-static-motor-pt1.stl",
+  gripperStaticPt2: "gripper-static-motor-pt2.stl",
   gripperMoving: "gripper-moving-part-dumb_v2_1.stl",
 } as const;
+
+/** Parse binary or ASCII STL locally to avoid the browser addon's bare "three" import. */
+function parseSTL(THREE: any, buffer: ArrayBuffer) {
+  const view = new DataView(buffer);
+  const faceCount = buffer.byteLength >= 84 ? view.getUint32(80, true) : 0;
+  const binary = faceCount > 0 && 84 + faceCount * 50 === buffer.byteLength;
+  const vertices: number[] = [];
+  if (binary) {
+    for (let face = 0; face < faceCount; face += 1) {
+      const offset = 84 + face * 50 + 12;
+      for (let vertex = 0; vertex < 3; vertex += 1) {
+        const point = offset + vertex * 12;
+        vertices.push(view.getFloat32(point, true), view.getFloat32(point + 4, true), view.getFloat32(point + 8, true));
+      }
+    }
+  } else {
+    const text = new TextDecoder().decode(buffer);
+    const pattern = /vertex\s+([-+\d.eE]+)\s+([-+\d.eE]+)\s+([-+\d.eE]+)/g;
+    for (const match of text.matchAll(pattern)) vertices.push(Number(match[1]), Number(match[2]), Number(match[3]));
+  }
+  if (vertices.length < 9 || vertices.length % 9 !== 0) {
+    throw new Error(`Invalid STL: parsed ${vertices.length / 3} vertices`);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
+  geometry.computeVertexNormals();
+  geometry.computeBoundingSphere();
+  return geometry;
+}
+
+async function loadCadPart(THREE: any, filename: string) {
+  const urls = [
+    `${MODEL_ROOT}/${filename}`,
+    `https://raw.githubusercontent.com/AlexanderKoch-Koch/low_cost_robot/${MODEL_REVISION}/simulation/low_cost_robot/assets/${filename}`,
+  ];
+  let lastError = "No asset URL attempted";
+  for (const url of urls) {
+    try {
+      const response = await fetch(url, { mode: "cors", cache: "force-cache" });
+      if (!response.ok) {
+        lastError = `${url}: HTTP ${response.status}`;
+        continue;
+      }
+      return parseSTL(THREE, await response.arrayBuffer());
+    } catch (error) {
+      lastError = error instanceof Error ? error.message : String(error);
+    }
+  }
+  throw new Error(`${filename}: all CAD asset sources failed. ${lastError}`);
+}
 
 export default function ThreeViewport({
   objects,
@@ -57,9 +111,6 @@ export default function ThreeViewport({
       try {
         const THREE = await importModule(
           "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
-        );
-        const { STLLoader } = await importModule(
-          "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/loaders/STLLoader.js",
         );
         if (!alive || !host.current) return;
 
@@ -101,12 +152,10 @@ export default function ThreeViewport({
 
         // Load the original low_cost_robot STL CAD link meshes from a pinned source revision.
         // URDF visual origins and joint transforms are applied below; units remain metres.
-        const loader = new STLLoader();
         const entries = Object.entries(CAD_PARTS);
         const cadGeometries = await Promise.all(
           entries.map(async ([key, filename]) => {
-            const geometry = await loader.loadAsync(`${MODEL_ROOT}/${filename}`);
-            geometry.computeVertexNormals();
+            const geometry = await loadCadPart(THREE, filename);
             return [key, geometry] as const;
           }),
         );
@@ -168,7 +217,8 @@ export default function ThreeViewport({
         addPart(j3, cad.forearm, [0.0143, -0.08375, -0.16345]);
 
         const j4 = joint(j3, "Revolute 6 · wrist", [0.013407, 0.044938, -0.000013], [0, -1, 0]);
-        addPart(j4, cad.gripperStatic, [0.000893, -0.128688, -0.163437]);
+        addPart(j4, cad.gripperStaticPt1, [0.000893, -0.128688, -0.163437]);
+        addPart(j4, cad.gripperStaticPt2, [0.000893, -0.128688, -0.163437]);
 
         const j5 = joint(j4, "Revolute 7 · gripper", [-0.00755, 0.01299, 0.01425], [0, 0, -1]);
         addPart(j5, cad.gripperMoving, [0.008443, -0.141678, -0.177687]);
@@ -333,8 +383,13 @@ export default function ThreeViewport({
         resize.observe(host.current);
       } catch (error) {
         if (alive && host.current) {
-          host.current.innerHTML =
-            '<div style="padding:24px;color:#fca5a5;font:12px ui-monospace">Could not load the original robot CAD meshes. Check network access to raw.githubusercontent.com and jsDelivr.</div>';
+          const message = error instanceof Error ? error.message : String(error);
+          host.current.innerHTML = "";
+          const errorPanel = document.createElement("div");
+          errorPanel.setAttribute("role", "alert");
+          errorPanel.style.cssText = "padding:24px;color:#fecaca;font:12px/1.6 ui-monospace;white-space:pre-wrap";
+          errorPanel.textContent = `Could not load Koch CAD model.\\n${message}\\nCheck access to cdn.jsdelivr.net and reload.`;
+          host.current.appendChild(errorPanel);
         }
         console.error("Physical AI CAD viewport initialization failed", error);
       }

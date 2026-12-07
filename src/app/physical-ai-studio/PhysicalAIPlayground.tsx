@@ -18,6 +18,8 @@ const initial: SceneObject[] = [
 ];
 
 export default function PhysicalAIPlayground() {
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme === "dark";
   const [objects, setObjects] = useState(initial);
   const [selected, setSelected] = useState<number | null>(1);
   const [angles, setAngles] = useState([0, 28, -48, 20, -60]);
@@ -72,7 +74,7 @@ export default function PhysicalAIPlayground() {
           <label className="mb-4 block text-[10px] text-slate-400">Color<input type="color" value={chosen.color} onChange={e=>update({color:e.target.value})} className="mt-1 h-8 w-full cursor-pointer rounded border border-slate-700 bg-slate-900"/></label>
           {(["x","y","z","size"] as const).map(k=><label key={k} className="mb-3 block text-[10px] text-slate-400"><span className="mb-1 flex justify-between uppercase"><span>{k==="size"?"Scale":`Position · ${k}`}</span><span className="font-mono text-slate-200">{chosen[k].toFixed(2)}</span></span><input type="range" min={k==="size"?.02:-.8} max={k==="size"?.3:.8} step=".005" value={chosen[k]} onChange={e=>update({[k]:Number(e.target.value)})} className="w-full accent-orange-400"/></label>)}
         </div>:<div className="studio-empty-state rounded-lg border border-dashed border-slate-700 p-4 text-xs leading-5 text-slate-500">Select an object from the hierarchy to edit its transform and properties. Scene dimensions are in metres.</div>}
-        <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
+        <div className="studio-card rounded-lg border border-slate-800 bg-slate-950/60 p-3">
           <div className="mb-3 text-[10px] uppercase tracking-widest text-slate-500">Robot joint controls</div>
           {["Base yaw","Shoulder","Elbow","Wrist","Gripper"].map((label,i)=><label key={label} className="mb-3 block text-[10px] text-slate-400"><span className="mb-1 flex justify-between"><span>{label}</span><span className="font-mono text-slate-200">{angles[i]}°</span></span><input type="range" min={i===4?-140:-180} max={i===4?2:180} value={angles[i]} onChange={e=>setAngles(p=>p.map((a,j)=>j===i?Number(e.target.value):a))} className="w-full accent-orange-400"/></label>)}
           <button onClick={()=>setAngles([0,28,-48,20,-60])} className="w-full rounded-md border border-slate-700 py-2 text-[10px] hover:bg-slate-800">Home pose</button>
