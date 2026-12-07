@@ -46,33 +46,7 @@ export default function PhysicalAIPlayground() {
     });
   }, []);
 
-  const toggleHumanoidGrasp = useCallback(() => {
-    if (!running) { setNotice("Press Play to enable pick-and-place"); return; }
-    if (heldHumanoidObject !== null) {
-      const id = heldHumanoidObject;
-      const item = objectsRef.current.find((object) => object.id === id);
-      setObjects((current) => current.map((object) => object.id === id
-        ? { ...object, x: robotPose.x + 0.28, y: 0.035, z: robotPose.z - 0.08 }
-        : object));
-      setHeldHumanoidObject(null);
-      setNotice(item ? `Placed ${item.name} · gripper released (S)` : "Object released");
-      return;
-    }
-    const reachable = objectsRef.current
-      .map((item) => ({ item, distance: Math.hypot(item.x - robotPose.x, item.z - robotPose.z) }))
-      .sort((a, b) => a.distance - b.distance);
-    const nearest = reachable[0];
-    if (!nearest || nearest.distance > 0.78) {
-      setNotice("No object in reach · move the G1 closer with the arrow keys");
-      return;
-    }
-    setHeldHumanoidObject(nearest.item.id);
-    setSelected(nearest.item.id);
-    setObjects((current) => current.map((object) => object.id === nearest.item.id
-      ? { ...object, x: robotPose.x + 0.28, y: 0.44, z: robotPose.z - 0.08 }
-      : object));
-    setNotice(`Picked ${nearest.item.name} · press S again to place`);
-  }, [heldHumanoidObject, robotPose, running]);
+
 
   useEffect(() => {
     if (robotType !== "unitree-g1") return;
