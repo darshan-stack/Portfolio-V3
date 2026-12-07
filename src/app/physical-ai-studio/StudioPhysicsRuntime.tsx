@@ -20,13 +20,17 @@ const dynamicImport = (url: string) =>
 
 export default function StudioPhysicsRuntime({
   objects,
+  running,
   onStatus,
 }: {
   objects: SimObject[];
+  running: boolean;
   onStatus: (status: string) => void;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const frame = useRef(0);
+  const runningRef = useRef(running);
+  runningRef.current = running;
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
 
@@ -323,7 +327,7 @@ export default function StudioPhysicsRuntime({
 
           accumulator = Math.min(accumulator + dt, 0.1);
           const fixedStep = 1 / 120;
-          while (accumulator >= fixedStep) {
+          while (accumulator >= fixedStep && (runningRef.current || task !== null)) {
             world.step();
             accumulator -= fixedStep;
           }
