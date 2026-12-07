@@ -94,4 +94,13 @@ The robot selector can switch from the Koch low-cost arm to the **Unitree G1 29-
 This is a browser-side kinematic visualization/controller demo. The model uses the official visual URDF/STL geometry and selected URDF joint origins/axes, but it is **not** a complete MuJoCo or Gazebo simulation. Base movement is scripted translation/rotation, not locomotion; it does not implement whole-body balance, contact-aware foot placement, torque/PD control, self-collision, calibrated gripper contacts or safe real-robot teleoperation. The pick/place control attaches a scene object to a virtual hand transform and releases it at a target transform; it is not a physically validated grasp. Do not connect this browser controller to a physical Unitree robot.
 
 The upstream `unitree_ros` repository documents the robot descriptions and a BSD 3-Clause license. Its README also distinguishes low-level joint simulation from high-level walking control. The Studio therefore describes this feature as a CAD/kinematic demo rather than a full humanoid dynamics simulator.
+## Studio viewport and robot motion
+
+The main Three.js viewport is the single robot workspace. The separate Rapier manipulation sandbox has been removed so a second primitive arm is no longer rendered beside the source CAD robot.
+
+- **Robotic arm:** the viewport uses Alexander Koch's original URDF/STL CAD link meshes and revolute joint pivots. The Inspector joint controls, Play joint-space motion preview and webcam hand mapping operate on this same articulated CAD model.
+- **Unitree G1:** the viewport uses Unitree's official 29-DoF URDF and STL visuals. Play runs an articulated gait preview on the actual URDF hip, knee, ankle, shoulder and elbow pivots; the camera is closer and the work surface is enlarged to frame the humanoid.
+- **Important simulation boundary:** the browser gait is a visual joint animation. It does not solve whole-body dynamics, balance, foot-ground contact or motor torque. The current browser workspace does not yet run the official Unitree walking policy or MuJoCo dynamics.
+
+For physically grounded humanoid locomotion, the next integration target is the official Unitree G1 MJCF plus its MuJoCo walking policy from `unitreerobotics/unitree_rl_gym`, using the MuJoCo engine rather than a scripted gait. MuJoCo's official browser Studio runs its engine and renderer in WebAssembly; its Python WebViewer is an alternative for a host-driven simulation streamed into the workspace.
 

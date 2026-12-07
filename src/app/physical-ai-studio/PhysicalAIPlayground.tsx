@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTheme } from "next-themes";
 import ThreeViewport from "./ThreeViewport";
-import StudioPhysicsRuntime from "./StudioPhysicsRuntime";
 import WebcamHandController from "./WebcamHandController";
 import MissionCopilot from "./MissionCopilot";
 import {
@@ -31,7 +30,6 @@ export default function PhysicalAIPlayground() {
   const [heldHumanoidObject, setHeldHumanoidObject] = useState<number | null>(null);
   const [running, setRunning] = useState(false);
   const [notice, setNotice] = useState("Local 3D demo · ROS disconnected");
-  const handlePhysicsStatus = useCallback((status: string) => setNotice(status), []);
   const [showGrid, setShowGrid] = useState(true);
   const [showRobot, setShowRobot] = useState(true);
   const [transformMode, setTransformMode] = useState<"move" | "rotate" | "scale">("move");
@@ -45,10 +43,14 @@ export default function PhysicalAIPlayground() {
     setRobotPose((pose) => {
       const step = 0.12;
       const next = { ...pose };
-      if (direction === "forward") next.z -= step;
-      if (direction === "back") next.z += step;
-      if (direction === "left") next.x -= step;
-      if (direction === "right") next.x += step;
+      const forwardX = Math.sin(pose.yaw);
+      const forwardZ = -Math.cos(pose.yaw);
+      const sideX = Math.cos(pose.yaw);
+      const sideZ = Math.sin(pose.yaw);
+      if (direction === "forward") { next.x += forwardX * step; next.z += forwardZ * step; }
+      if (direction === "back") { next.x -= forwardX * step; next.z -= forwardZ * step; }
+      if (direction === "left") { next.x -= sideX * step; next.z -= sideZ * step; }
+      if (direction === "right") { next.x += sideX * step; next.z += sideZ * step; }
       if (direction === "turn-left") next.yaw += 0.16;
       if (direction === "turn-right") next.yaw -= 0.16;
       if (direction === "stop") return pose;
@@ -205,16 +207,15 @@ export default function PhysicalAIPlayground() {
       </aside>
       <section className="studio-viewport flex min-h-[580px] flex-col overflow-hidden rounded-xl border border-slate-800 bg-[#080d16]">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-3 py-2">
-          <div className="flex items-center gap-2 text-xs"><Grid3X3 size={14} className="text-emerald-400"/>3D viewport<span className="rounded bg-slate-800 px-2 py-1 text-[9px] text-slate-400">THREE.JS · STL CAD</span><span className="hidden rounded bg-emerald-500/10 px-2 py-1 text-[9px] text-emerald-300 sm:inline">Drag objects to move</span></div>
+          <div className="flex items-center gap-2 text-xs"><Grid3X3 size={14} className="text-emerald-400"/>3D viewport<span className="rounded bg-slate-800 px-2 py-1 text-[9px] text-slate-400">URDF / STL CAD</span><span className="hidden rounded bg-emerald-500/10 px-2 py-1 text-[9px] text-emerald-300 sm:inline">Drag objects to move</span></div>
           <div className="flex items-center gap-1">
             {(["move","rotate","scale"] as const).map((mode) => <button key={mode} onClick={()=>setTransformMode(mode)} className={"rounded-md px-2 py-1 text-[10px] capitalize " + (transformMode===mode?"bg-orange-500 text-white":"text-slate-400 hover:bg-slate-800")} title={"Transform: "+mode}>{mode}</button>)}
             <button onClick={()=>setShowGrid(v=>!v)} title="Toggle grid" className={`rounded-md p-2 ${showGrid?"text-emerald-300":"text-slate-500"}`}><Grid3X3 size={15}/></button>
             <button onClick={()=>window.dispatchEvent(new Event("physical-ai-reset-camera"))} title="Reset camera" className="rounded-md p-2 text-slate-400 hover:bg-slate-800"><Camera size={15}/></button>
           </div>
         </div>
-        <ThreeViewport key={robotType} robotType={robotType} robotPose={robotPose} transformMode={transformMode} objects={objects} selected={selected} onTransform={(id,patch)=>setObjects(items=>items.map(item=>item.id===id?{...item,...patch}:item))} onSelect={setSelected} onMove={(id,x,z)=>setObjects(p=>p.map(o=>o.id===id?{...o,x,z}:o))} angles={angles} showGrid={showGrid} showRobot={showRobot} />
-        {robotType === "arm" && <StudioPhysicsRuntime objects={objects} running={running} onStatus={handlePhysicsStatus} />}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 px-3 py-2 text-[10px] text-slate-500"><span aria-live="polite">{notice}</span><span>{objects.length} objects · {running?"Scene play active":"Paused"} · {robotType==="unitree-g1"?"Unitree G1":"Koch CAD arm"}</span></div>
+        <ThreeViewport key={robotType} robotType={robotType} robotPose={robotPose} running={running} transformMode={transformMode} objects={objects} selected={selected} onTransform={(id,patch)=>setObjects(items=>items.map(item=>item.id===id?{...item,...patch}:item))} onSelect={setSelected} onMove={(id,x,z)=>setObjects(p=>p.map(o=>o.id===id?{...o,x,z}:o))} angles={angles} showGrid={showGrid} showRobot={showRobot} />
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 px-3 py-2 text-[10px] text-slate-500"><span aria-live="polite">{notice}</span><span>{objects.length} objects · {running?(robotType==="unitree-g1"?"Gait preview active":"Joint motion active"):"Paused"} · {robotType==="unitree-g1"?"Unitree G1":"Koch CAD arm"}</span></div>
       </section>
       <aside className="studio-panel space-y-3 rounded-xl border border-slate-800 bg-slate-900/90 p-3">
         <div className="flex items-center gap-2 text-xs font-semibold"><Hand size={15} className="text-orange-400"/>Inspector</div>
@@ -227,12 +228,10 @@ export default function PhysicalAIPlayground() {
           <label className="mb-3 block text-[10px] text-slate-400">Rotation · Y ({Math.round((chosen.rotationY ?? 0) * 180 / Math.PI)}°)<input type="range" min="-3.14" max="3.14" step=".01" value={chosen.rotationY ?? 0} onChange={(e) => update({ rotationY: Number(e.target.value) })} className="mt-1 w-full accent-orange-400" /></label>
         </div>:<div className="studio-empty-state rounded-lg border border-dashed border-slate-700 p-4 text-xs leading-5 text-slate-500">Select an object from the hierarchy to edit its transform and properties. Scene dimensions are in metres.</div>}
         <div className="studio-card rounded-lg border border-slate-800 bg-slate-950/60 p-3">
-          <div className="mb-3 flex items-center justify-between"><span className="text-[10px] uppercase tracking-widest text-slate-500">Manipulation controller</span><span className="text-[9px] text-emerald-300">RAPIER PHYSICS</span></div>
-          <label className="mb-2 block text-[10px] text-slate-400">Task command<input id="studio-task-command" placeholder="Pick the orange cube and place it on the table" className="mt-1 w-full rounded-md border border-slate-700 bg-slate-900 px-2 py-2 text-xs text-white"/></label>
-          <div className="mb-3 flex gap-2"><button onClick={()=>window.dispatchEvent(new CustomEvent("studio-physics-command",{detail:(document.getElementById("studio-task-command") as HTMLInputElement)?.value}))} className="flex-1 rounded-md bg-orange-500 px-2 py-2 text-[10px] font-semibold text-white">Run task</button><button onClick={()=>window.dispatchEvent(new Event("studio-physics-stop"))} className="rounded-md border border-slate-700 px-3 py-2 text-[10px]">Stop</button></div>
-          <div className="mb-3 text-[10px] uppercase tracking-widest text-slate-500">Robot joint controls</div>
+          <div className="mb-3 flex items-center justify-between"><span className="text-[10px] uppercase tracking-widest text-slate-500">Robot joint controls</span><span className="text-[9px] text-emerald-300">SOURCE CAD</span></div>
           {(robotType==="unitree-g1"?["L shoulder","R shoulder","L elbow","R elbow","Waist yaw"]:["Base yaw","Shoulder","Elbow","Wrist","Gripper"]).map((label,i)=><label key={label} className="mb-3 block text-[10px] text-slate-400"><span className="mb-1 flex justify-between"><span>{label}</span><span className="font-mono text-slate-200">{angles[i]}°</span></span><input type="range" min={i===4?-140:-180} max={i===4?2:180} value={angles[i]} onChange={e=>setAngles(p=>p.map((a,j)=>j===i?Number(e.target.value):a))} className="w-full accent-orange-400"/></label>)}
           <button onClick={()=>setAngles([0,28,-48,20,-60])} className="w-full rounded-md border border-slate-700 py-2 text-[10px] hover:bg-slate-800">Home pose</button>
+          <p className="mt-3 text-[9px] leading-4 text-slate-500">{robotType==="unitree-g1"?"Sliders drive selected joints in the official Unitree G1 URDF. Play runs a knee-bending articulated gait preview.":"Sliders drive the five revolute joints of the original Koch STL/URDF CAD arm. Play runs a joint-space motion preview on this same model."}</p>
         </div>
         {robotType === "unitree-g1" && <div className="studio-card rounded-lg border border-cyan-500/20 bg-cyan-500/5 p-3">
           <div className="mb-2 flex items-center justify-between"><span className="text-[10px] uppercase tracking-widest text-cyan-200">Humanoid teleoperation</span><span className="text-[9px] text-emerald-300">KEYBOARD + TOUCH</span></div>
