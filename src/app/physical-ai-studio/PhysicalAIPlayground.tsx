@@ -27,6 +27,7 @@ export default function PhysicalAIPlayground() {
   const [angles, setAngles] = useState([0, 28, -48, 20, -60]);
   const [robotType, setRobotType] = useState<"arm" | "unitree-g1">("arm");
   const [robotPose, setRobotPose] = useState({ x: 0, z: 0, yaw: 0 });
+  const [driveKeys, setDriveKeys] = useState({ forward: false, back: false, left: false, right: false, turnLeft: false, turnRight: false });
   const [heldHumanoidObject, setHeldHumanoidObject] = useState<number | null>(null);
   const [running, setRunning] = useState(false);
   const [notice, setNotice] = useState("Local 3D demo · ROS disconnected");
@@ -38,87 +39,53 @@ export default function PhysicalAIPlayground() {
   const pinchRef = useRef(false);
   const pickedIdRef = useRef<number | null>(null);
 
-  const moveHumanoid = useCallback((direction: "forward" | "back" | "left" | "right" | "turn-left" | "turn-right" | "stop") => {
-    if (!running) { setNotice("Press Play to enable humanoid teleoperation"); return; }
-    setRobotPose((pose) => {
-      const step = 0.12;
-      const next = { ...pose };
-      const forwardX = Math.sin(pose.yaw);
-      const forwardZ = -Math.cos(pose.yaw);
-      const sideX = Math.cos(pose.yaw);
-      const sideZ = Math.sin(pose.yaw);
-      if (direction === "forward") { next.x += forwardX * step; next.z += forwardZ * step; }
-      if (direction === "back") { next.x -= forwardX * step; next.z -= forwardZ * step; }
-      if (direction === "left") { next.x -= sideX * step; next.z -= sideZ * step; }
-      if (direction === "right") { next.x += sideX * step; next.z += sideZ * step; }
-      if (direction === "turn-left") next.yaw += 0.16;
-      if (direction === "turn-right") next.yaw -= 0.16;
-      if (direction === "stop") return pose;
-      next.x = Math.max(-0.82, Math.min(0.82, next.x));
-      next.z = Math.max(-0.82, Math.min(0.82, next.z));
-      return next;
+  const setDriveKey = useCallback((key: keyof typeof driveKeys, pressed: boolean) => {
+    setDriveKeys((current) => {
+      if (current[key] === pressed) return current;
+      return { ...current, [key]: pressed };
     });
-  }, [running]);
+  }, []);
 
-  const toggleHumanoidGrasp = useCallback(() => {
-    if (!running) { setNotice("Press Play to enable pick-and-place"); return; }
-    if (heldHumanoidObject !== null) {
-      const id = heldHumanoidObject;
-      const item = objectsRef.current.find((object) => object.id === id);
-      setObjects((current) => current.map((object) => object.id === id
-        ? { ...object, x: robotPose.x + 0.28, y: 0.035, z: robotPose.z - 0.08 }
-        : object));
-      setHeldHumanoidObject(null);
-      setNotice(item ? `Placed ${item.name} · gripper released (S)` : "Object released");
-      return;
-    }
-    const reachable = objectsRef.current
-      .map((item) => ({ item, distance: Math.hypot(item.x - robotPose.x, item.z - robotPose.z) }))
-      .sort((a, b) => a.distance - b.distance);
-    const nearest = reachable[0];
-    if (!nearest || nearest.distance > 0.78) {
-      setNotice("No object in reach · move the G1 closer with the arrow keys");
-      return;
-    }
-    setHeldHumanoidObject(nearest.item.id);
-    setSelected(nearest.item.id);
-    setObjects((current) => current.map((object) => object.id === nearest.item.id
-      ? { ...object, x: robotPose.x + 0.28, y: 0.44, z: robotPose.z - 0.08 }
-      : object));
-    setNotice(`Picked ${nearest.item.name} · press S again to place`);
-  }, [heldHumanoidObject, robotPose, running]);
+
 
   useEffect(() => {
     if (robotType !== "unitree-g1") return;
+    const keyMap: Record<string, keyof typeof driveKeys> = {
+      arrowup: "forward", w: "forward",
+      arrowdown: "back", s: "back",
+      arrowleft: "left", a: "left",
+      arrowright: "right", d: "right",
+      q: "turnLeft", e: "turnRight",
+    };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (!running) return;
       const target = event.target as HTMLElement | null;
       if (target && ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;
-      const key = event.key.toLowerCase();
-      const directions: Record<string, "forward" | "back" | "left" | "right" | "turn-left" | "turn-right"> = {
-        arrowup: "forward", w: "forward",
-        arrowdown: "back",
-        arrowleft: "left", a: "left",
-        arrowright: "right", d: "right",
-        q: "turn-left", e: "turn-right",
-      };
-      const direction = directions[key];
-      if (direction) {
+      const key = keyMap[event.key.toLowerCase()];
+      if (key) {
         event.preventDefault();
-        moveHumanoid(direction);
-      } else if (key === "s" && !event.repeat) {
-        event.preventDefault();
-        toggleHumanoidGrasp();
-      } else if (key === "escape" && heldHumanoidObject !== null) {
-        const id = heldHumanoidObject;
-        setObjects((current) => current.map((object) => object.id === id ? { ...object, y: 0.035 } : object));
-        setHeldHumanoidObject(null);
-        setNotice("Held object safely released");
+        setDriveKey(key, true);
+      } else if (event.key.toLowerCase() === "escape") {
+        setDriveKeys({ forward: false, back: false, left: false, right: false, turnLeft: false, turnRight: false });
       }
     };
+    const onKeyUp = (event: KeyboardEvent) => {
+      const key = keyMap[event.key.toLowerCase()];
+      if (key) {
+        event.preventDefault();
+        setDriveKey(key, false);
+      }
+    };
+    const onBlur = () => setDriveKeys({ forward: false, back: false, left: false, right: false, turnLeft: false, turnRight: false });
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [robotType, running, heldHumanoidObject, moveHumanoid, toggleHumanoidGrasp]);
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", onBlur);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", onBlur);
+      setDriveKeys({ forward: false, back: false, left: false, right: false, turnLeft: false, turnRight: false });
+    };
+  }, [robotType, setDriveKey]);
 
   useEffect(() => {
     if (heldHumanoidObject === null) return;
@@ -214,8 +181,8 @@ export default function PhysicalAIPlayground() {
             <button onClick={()=>window.dispatchEvent(new Event("physical-ai-reset-camera"))} title="Reset camera" className="rounded-md p-2 text-slate-400 hover:bg-slate-800"><Camera size={15}/></button>
           </div>
         </div>
-        <ThreeViewport key={robotType} robotType={robotType} robotPose={robotPose} running={running} transformMode={transformMode} objects={objects} selected={selected} onTransform={(id,patch)=>setObjects(items=>items.map(item=>item.id===id?{...item,...patch}:item))} onSelect={setSelected} onMove={(id,x,z)=>setObjects(p=>p.map(o=>o.id===id?{...o,x,z}:o))} angles={angles} showGrid={showGrid} showRobot={showRobot} />
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 px-3 py-2 text-[10px] text-slate-500"><span aria-live="polite">{notice}</span><span>{objects.length} objects · {running?(robotType==="unitree-g1"?"Gait preview active":"Joint motion active"):"Paused"} · {robotType==="unitree-g1"?"Unitree G1":"Koch CAD arm"}</span></div>
+        <ThreeViewport key={robotType} robotType={robotType} robotPose={robotPose} running={running} driveKeys={driveKeys} onRuntimeStatus={setNotice} transformMode={transformMode} objects={objects} selected={selected} onTransform={(id,patch)=>setObjects(items=>items.map(item=>item.id===id?{...item,...patch}:item))} onSelect={setSelected} onMove={(id,x,z)=>setObjects(p=>p.map(o=>o.id===id?{...o,x,z}:o))} angles={angles} showGrid={showGrid} showRobot={showRobot} />
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 px-3 py-2 text-[10px] text-slate-500"><span aria-live="polite">{notice}</span><span>{objects.length} objects · {running?(robotType==="unitree-g1"?"Policy walking enabled":"Joint motion active"):(robotType==="unitree-g1"?"Policy standing":"Paused")} · {robotType==="unitree-g1"?"Unitree G1":"Koch CAD arm"}</span></div>
       </section>
       <aside className="studio-panel space-y-3 rounded-xl border border-slate-800 bg-slate-900/90 p-3">
         <div className="flex items-center gap-2 text-xs font-semibold"><Hand size={15} className="text-orange-400"/>Inspector</div>
@@ -231,25 +198,24 @@ export default function PhysicalAIPlayground() {
           <div className="mb-3 flex items-center justify-between"><span className="text-[10px] uppercase tracking-widest text-slate-500">Robot joint controls</span><span className="text-[9px] text-emerald-300">SOURCE CAD</span></div>
           {(robotType==="unitree-g1"?["L shoulder","R shoulder","L elbow","R elbow","Waist yaw"]:["Base yaw","Shoulder","Elbow","Wrist","Gripper"]).map((label,i)=><label key={label} className="mb-3 block text-[10px] text-slate-400"><span className="mb-1 flex justify-between"><span>{label}</span><span className="font-mono text-slate-200">{angles[i]}°</span></span><input type="range" min={i===4?-140:-180} max={i===4?2:180} value={angles[i]} onChange={e=>setAngles(p=>p.map((a,j)=>j===i?Number(e.target.value):a))} className="w-full accent-orange-400"/></label>)}
           <button onClick={()=>setAngles([0,28,-48,20,-60])} className="w-full rounded-md border border-slate-700 py-2 text-[10px] hover:bg-slate-800">Home pose</button>
-          <p className="mt-3 text-[9px] leading-4 text-slate-500">{robotType==="unitree-g1"?"Sliders drive selected joints in the official Unitree G1 URDF. Play runs a knee-bending articulated gait preview.":"Sliders drive the five revolute joints of the original Koch STL/URDF CAD arm. Play runs a joint-space motion preview on this same model."}</p>
+          <p className="mt-3 text-[9px] leading-4 text-slate-500">{robotType==="unitree-g1"?"The 29-DoF MuJoCo model and Unitree velocity-tracking RL policy drive the full body. Play enables velocity commands; release movement keys to stand.":"Sliders drive the five revolute joints of the original Koch STL/URDF CAD arm. Play runs a joint-space motion preview on this same model."}</p>
         </div>
         {robotType === "unitree-g1" && <div className="studio-card rounded-lg border border-cyan-500/20 bg-cyan-500/5 p-3">
           <div className="mb-2 flex items-center justify-between"><span className="text-[10px] uppercase tracking-widest text-cyan-200">Humanoid teleoperation</span><span className="text-[9px] text-emerald-300">KEYBOARD + TOUCH</span></div>
-          <p className="mb-3 text-[10px] leading-4 text-slate-400">Arrow keys / WASD move the virtual base. Q/E rotate. Press S or Pick / Place to attach or release the nearest object. This is kinematic browser teleoperation, not a balance or walking controller.</p>
+          <p className="mb-3 text-[10px] leading-4 text-slate-400">Unitree 29-DoF velocity policy + MuJoCo physics. Hold ↑/W to walk, ↓/S to reverse, ←/A and →/D to move sideways, Q/E to turn. Release keys to command a stable stand. Touch controls use press-and-hold.</p>
           <div className="mx-auto grid w-fit grid-cols-3 gap-1">
-            <span/><button aria-label="Move forward" onClick={()=>moveHumanoid("forward")} className="rounded-md border border-slate-700 bg-slate-900 p-3 text-slate-200 active:bg-cyan-500/30"><ArrowUp size={16}/></button><span/>
-            <button aria-label="Move left" onClick={()=>moveHumanoid("left")} className="rounded-md border border-slate-700 bg-slate-900 p-3 text-slate-200 active:bg-cyan-500/30"><ArrowLeft size={16}/></button>
-            <button aria-label="Stop movement" onClick={()=>moveHumanoid("stop")} className="rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-[10px] text-slate-400">STOP</button>
-            <button aria-label="Move right" onClick={()=>moveHumanoid("right")} className="rounded-md border border-slate-700 bg-slate-900 p-3 text-slate-200 active:bg-cyan-500/30"><ArrowRight size={16}/></button>
-            <span/><button aria-label="Move backward" onClick={()=>moveHumanoid("back")} className="rounded-md border border-slate-700 bg-slate-900 p-3 text-slate-200 active:bg-cyan-500/30"><ArrowDown size={16}/></button><span/>
+            <span/><button aria-label="Walk forward" onPointerDown={(e)=>{e.preventDefault();(e.currentTarget as HTMLButtonElement).setPointerCapture(e.pointerId);setDriveKey("forward",true);}} onPointerUp={()=>setDriveKey("forward",false)} onPointerLeave={()=>setDriveKey("forward",false)} onPointerCancel={()=>setDriveKey("forward",false)} className="rounded-md border border-slate-700 bg-slate-900 p-3 text-slate-200 active:bg-cyan-500/30"><ArrowUp size={16}/></button><span/>
+            <button aria-label="Move left" onPointerDown={(e)=>{e.preventDefault();(e.currentTarget as HTMLButtonElement).setPointerCapture(e.pointerId);setDriveKey("left",true);}} onPointerUp={()=>setDriveKey("left",false)} onPointerLeave={()=>setDriveKey("left",false)} onPointerCancel={()=>setDriveKey("left",false)} className="rounded-md border border-slate-700 bg-slate-900 p-3 text-slate-200 active:bg-cyan-500/30"><ArrowLeft size={16}/></button>
+            <button aria-label="Stop movement" onPointerDown={()=>setDriveKeys({forward:false,back:false,left:false,right:false,turnLeft:false,turnRight:false})} className="rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-[10px] text-slate-400">STOP</button>
+            <button aria-label="Move right" onPointerDown={(e)=>{e.preventDefault();(e.currentTarget as HTMLButtonElement).setPointerCapture(e.pointerId);setDriveKey("right",true);}} onPointerUp={()=>setDriveKey("right",false)} onPointerLeave={()=>setDriveKey("right",false)} onPointerCancel={()=>setDriveKey("right",false)} className="rounded-md border border-slate-700 bg-slate-900 p-3 text-slate-200 active:bg-cyan-500/30"><ArrowRight size={16}/></button>
+            <span/><button aria-label="Walk backward" onPointerDown={(e)=>{e.preventDefault();(e.currentTarget as HTMLButtonElement).setPointerCapture(e.pointerId);setDriveKey("back",true);}} onPointerUp={()=>setDriveKey("back",false)} onPointerLeave={()=>setDriveKey("back",false)} onPointerCancel={()=>setDriveKey("back",false)} className="rounded-md border border-slate-700 bg-slate-900 p-3 text-slate-200 active:bg-cyan-500/30"><ArrowDown size={16}/></button><span/>
           </div>
-          <div className="mt-2 grid grid-cols-2 gap-2"><button onClick={()=>moveHumanoid("turn-left")} className="rounded-md border border-slate-700 py-2 text-[10px] text-slate-300">↶ Rotate left (Q)</button><button onClick={()=>moveHumanoid("turn-right")} className="rounded-md border border-slate-700 py-2 text-[10px] text-slate-300">↷ Rotate right (E)</button></div>
-          <button onClick={toggleHumanoidGrasp} className="mt-2 w-full rounded-md bg-cyan-600 px-3 py-2.5 text-[11px] font-semibold text-white hover:bg-cyan-500">{heldHumanoidObject===null?"Pick nearest object (S)":"Place held object (S)"}</button>
-          <p className="mt-2 text-[9px] text-slate-500" aria-live="polite">Pose · X {robotPose.x.toFixed(2)} m · Z {robotPose.z.toFixed(2)} m {heldHumanoidObject!==null?"· Object attached":""}</p>
+          <div className="mt-2 grid grid-cols-2 gap-2"><button onPointerDown={(e)=>{(e.currentTarget as HTMLButtonElement).setPointerCapture(e.pointerId);setDriveKey("turnLeft",true);}} onPointerUp={()=>setDriveKey("turnLeft",false)} onPointerLeave={()=>setDriveKey("turnLeft",false)} onPointerCancel={()=>setDriveKey("turnLeft",false)} className="rounded-md border border-slate-700 py-2 text-[10px] text-slate-300">↶ Rotate left (Q)</button><button onPointerDown={(e)=>{(e.currentTarget as HTMLButtonElement).setPointerCapture(e.pointerId);setDriveKey("turnRight",true);}} onPointerUp={()=>setDriveKey("turnRight",false)} onPointerLeave={()=>setDriveKey("turnRight",false)} onPointerCancel={()=>setDriveKey("turnRight",false)} className="rounded-md border border-slate-700 py-2 text-[10px] text-slate-300">↷ Rotate right (E)</button></div>
+          <p className="mt-2 text-[9px] text-slate-500" aria-live="polite">Velocity commands are sent to the Unitree policy; release all controls to stand.</p>
         </div>}
         {robotType === "arm" && <WebcamHandController onHandUpdate={handleHandUpdate} />}
         <MissionCopilot onLoadDemo={loadDemoScene} />
-        <div className="studio-card rounded-lg bg-slate-950/50 p-3 text-[10px] leading-5 text-slate-500">{robotType==="unitree-g1"?"Robot geometry: official Unitree G1 29-DoF URDF and STL visual meshes loaded from unitreerobotics/unitree_ros at a pinned revision. BSD-3-Clause attribution is documented in the Studio README. Locomotion and grasping are kinematic browser controls; whole-body balance, collision dynamics and torque control are not implemented.":"Robot geometry: original low_cost_robot STL CAD assembled from its URDF link origins and five revolute joint axes. MIT licensed by Alexander Koch. Physics preview simulates rigid objects and table contact; CAD collision and grasp calibration remain in progress."}</div>
+        <div className="studio-card rounded-lg bg-slate-950/50 p-3 text-[10px] leading-5 text-slate-500">{robotType==="unitree-g1"?"Robot geometry: official Unitree G1 29-DoF URDF and STL visual meshes loaded from unitreerobotics/unitree_ros at a pinned revision. BSD-3-Clause attribution is documented in the Studio README. Locomotion is driven by a MuJoCo rigid-body model and the upstream 29-DoF Unitree velocity policy. Scene-object grasping is not yet connected to the humanoid hand actuators.":"Robot geometry: original low_cost_robot STL CAD assembled from its URDF link origins and five revolute joint axes. MIT licensed by Alexander Koch. Physics preview simulates rigid objects and table contact; CAD collision and grasp calibration remain in progress."}</div>
       </aside>
     </section>
   </main>;

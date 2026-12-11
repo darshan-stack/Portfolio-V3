@@ -70,37 +70,26 @@ The hand controller is a browser-side interaction demo. Pick-and-place moves the
 - Camera access requires HTTPS or localhost. Use good lighting and keep the hand in frame.
 - This is a visual browser demo, not a physical robot controller or a calibrated physics/IK simulation.
 
-## Unitree G1 humanoid CAD
 
-The robot selector can switch from the Koch low-cost arm to the **Unitree G1 29-DoF humanoid**. The humanoid viewport loads the upstream URDF and the visual STL files referenced by that URDF; it does not replace the CAD with a generated primitive model.
+## Unitree G1 policy-driven locomotion
 
-- Upstream repository: https://github.com/unitreerobotics/unitree_ros
-- Pinned source revision: `de7f712acbe0b9dde77ca4e1c35183396c2a9b82`
-- URDF: `robots/g1_description/g1_29dof_mode_11.urdf`
-- Mesh directory: `robots/g1_description/meshes/`
-- Upstream license: BSD 3-Clause; copyright © 2016–2022 HangZhou YuShu TECHNOLOGY CO.,LTD. ("Unitree Robotics"). See https://github.com/unitreerobotics/unitree_ros/blob/de7f712acbe0b9dde77ca4e1c35183396c2a9b82/LICENSE.
-- All mesh files are fetched from jsDelivr at the pinned revision, with `raw.githubusercontent.com` as a fallback. Assets are not copied into this repository.
+The G1 option now uses a browser-side MuJoCo WASM simulation and Unitree's 29-DoF velocity-tracking reinforcement-learning policy. The renderer reads the robot's geometry transforms from MuJoCo state. It is not the earlier scripted in-place gait.
 
-### Humanoid teleoperation demo
+- Policy source: `unitreerobotics/unitree_rl_mjlab`, velocity policy v0 at upstream revision `1425b15` (Apache-2.0).
+- Browser reference implementation adapted: `dundysm/center-of-mass` at pinned commit `a00633fd42655a0c931d40d34b50c3315b4a6fd5` (Apache-2.0).
+- MuJoCo WASM model: 29 hinge joints / 29 actuators; observations are 98-D.
+- Policy control rate: 50 Hz. MuJoCo physics rate: 500 Hz (10 physics substeps per policy step at 2 ms for the pinned G1 model).
+- Velocity commands are body-frame targets: forward/back, lateral, and yaw. Releasing movement keys sends a zero-velocity command so the policy stabilizes the robot.
+- Desktop: hold Arrow Up / W, Arrow Down / S, Arrow Left / A, Arrow Right / D; use Q / E to rotate.
+- Touchscreens: press and hold the directional pad; release to return to stand. Stop releases all direction commands.
+- Play/Pause enables or disables velocity commands; when paused the policy continues receiving a zero-velocity target and maintains its standing controller.
+- Reset returns the simulated robot to its initial upright state.
 
-- Select **Humanoid · Unitree G1** in the Robot Model section.
-- Use **Arrow Up / Arrow Down** (or W / Arrow Down) to move forward/back, **Arrow Left / Arrow Right** to strafe, and **Q / E** to rotate.
-- Press **S** or use **Pick nearest object / Place held object** to attach the nearest scene object to the virtual hand and release it at the current robot pose.
-- On touchscreens, use the on-screen directional pad and Pick / Place button.
-- The Inspector's five joint sliders preview selected shoulder, elbow and waist joints; they do not expose all 29 actuators.
+The browser simulation currently uses the upstream flat-ground G1 velocity policy and MuJoCo collision/actuator model. It does not include scanned-room obstacle collision geometry or a hand/grasp policy wired to the scene objects. Physical hardware is never controlled from this web page. A separate policy/model is required for tasks beyond velocity locomotion, such as manipulation or rough-terrain whole-body motion.
 
-### Scope and limitations
+### Third-party sources
 
-This is a browser-side kinematic visualization/controller demo. The model uses the official visual URDF/STL geometry and selected URDF joint origins/axes, but it is **not** a complete MuJoCo or Gazebo simulation. Base movement is scripted translation/rotation, not locomotion; it does not implement whole-body balance, contact-aware foot placement, torque/PD control, self-collision, calibrated gripper contacts or safe real-robot teleoperation. The pick/place control attaches a scene object to a virtual hand transform and releases it at a target transform; it is not a physically validated grasp. Do not connect this browser controller to a physical Unitree robot.
-
-The upstream `unitree_ros` repository documents the robot descriptions and a BSD 3-Clause license. Its README also distinguishes low-level joint simulation from high-level walking control. The Studio therefore describes this feature as a CAD/kinematic demo rather than a full humanoid dynamics simulator.
-## Studio viewport and robot motion
-
-The main Three.js viewport is the single robot workspace. The separate Rapier manipulation sandbox has been removed so a second primitive arm is no longer rendered beside the source CAD robot.
-
-- **Robotic arm:** the viewport uses Alexander Koch's original URDF/STL CAD link meshes and revolute joint pivots. The Inspector joint controls, Play joint-space motion preview and webcam hand mapping operate on this same articulated CAD model.
-- **Unitree G1:** the viewport uses Unitree's official 29-DoF URDF and STL visuals. Play runs an articulated gait preview on the actual URDF hip, knee, ankle, shoulder and elbow pivots; the camera is closer and the work surface is enlarged to frame the humanoid.
-- **Important simulation boundary:** the browser gait is a visual joint animation. It does not solve whole-body dynamics, balance, foot-ground contact or motor torque. The current browser workspace does not yet run the official Unitree walking policy or MuJoCo dynamics.
-
-For physically grounded humanoid locomotion, the next integration target is the official Unitree G1 MJCF plus its MuJoCo walking policy from `unitreerobotics/unitree_rl_gym`, using the MuJoCo engine rather than a scripted gait. MuJoCo's official browser Studio runs its engine and renderer in WebAssembly; its Python WebViewer is an alternative for a host-driven simulation streamed into the workspace.
-
+- `dundysm/center-of-mass`: Apache-2.0; the MuJoCo WASM loader, policy inference loop and geometry-view adaptation are derived from this browser reference. Source: https://github.com/dundysm/center-of-mass/tree/a00633fd42655a0c931d40d34b50c3315b4a6fd5
+- `unitreerobotics/unitree_rl_mjlab`: Apache-2.0; G1 MuJoCo model, visual meshes and trained velocity policy. Policy provenance is included in the pinned policy metadata.
+- MuJoCo: Apache-2.0. Three.js remains the renderer used by the Studio.
+- Retain the included third-party license texts in `public/unitree-g1/`.
