@@ -1,27 +1,55 @@
 ---
 title: 'Quantization Calibration Audit'
-description: 'A slice-level regression audit for comparing FP32 and INT8 edge-perception models across difficult operating conditions.'
+description: 'Why edge-AI optimization is difficult: compression is only useful when accuracy, reliability, and runtime performance hold under real operating conditions.'
 image: '/projects/quantization-calibration-audit.jpg'
-technologies: ['Python', 'PyTorch', 'ONNX Runtime', 'OpenCV', 'rosbag']
+technologies: ['Python', 'ONNX Runtime', 'Computer Vision', 'Model Optimization']
 timeline: '2026'
 featured: false
 challenges:
-  - Finding accuracy regressions hidden by a single aggregate metric
-  - Connecting calibration coverage to model behavior across input conditions
+  - Aggregate accuracy can conceal failures on difficult inputs and underrepresented conditions
+  - Calibration data may not reflect the distribution seen after deployment
+  - Runtime performance varies with hardware, execution provider, and measurement conditions
+  - A smaller model is not automatically a faster or more reliable model
 learnings:
-  - Evaluate by relevant data slices as well as aggregate scores
-  - Preserve dataset splits and uncertainty estimates for reproducible comparisons
+  - Optimization must be evaluated against the conditions in which a model will actually operate
+  - Accuracy, latency, throughput, and memory are connected constraints—not isolated success metrics
 isPublished: true
 ---
 
-## Problem
+## Why this problem matters
 
-A quantized detector may perform acceptably on average while degrading on specific conditions such as low brightness, motion blur, long range, or particular classes. Aggregate mAP alone can hide these regressions.
+Computer-vision models are increasingly expected to run close to the camera, robot, vehicle, or industrial system that depends on them. In these environments, inference is not an unlimited cloud resource: compute, memory, power, and response time are constrained.
 
-## Approach
+Model quantization is attractive because lower-precision inference can reduce model footprint and may improve execution efficiency. But compression is not a free performance gain. It changes numerical behaviour, and the consequences can be uneven across inputs and operating conditions.
 
-The audit tool compares FP32 and INT8 detectors using PyTorch and ONNX Runtime. It stratifies evaluation by brightness, motion blur, range, and class, then reports per-slice precision and recall alongside confidence drift, model size, latency, and peak memory. Calibration-coverage analysis and regression gates flag slices that may need recalibration or sensitive layers retained in floating point.
+The important question is not simply whether a model becomes smaller. It is whether it remains dependable while meeting the constraints of the system that needs it.
 
-## Validation
+## The real bottleneck
 
-The resume describes frozen dataset splits, bootstrap confidence intervals, and OpenCV/rosbag input pipelines as reproducibility measures. It does not give model-specific score, latency, or memory results, so no performance improvement is claimed here.
+The difficult part of edge-model optimization is proving that a performance trade-off is acceptable.
+
+A model can look healthy on an aggregate score while failing on a small but important group of inputs. Changes in lighting, motion, distance, scene complexity, or class frequency can expose weaknesses that an average metric hides.
+
+Calibration introduces another source of risk. If representative calibration data does not cover the conditions encountered after deployment, the quantized model may behave differently from what offline evaluation suggests.
+
+There is also a measurement problem: latency and throughput depend on the execution provider, device, runtime configuration, preprocessing, warm-up, and workload. A result measured in one environment cannot automatically be treated as evidence for another.
+
+## Why a single benchmark is not enough
+
+A useful optimization decision has to balance several dimensions:
+
+- **Prediction quality:** whether important classes and difficult conditions retain acceptable accuracy.
+- **Tail latency:** whether slow inference cases still fit the system's response-time budget.
+- **Throughput:** whether the target workload can be sustained.
+- **Memory and model footprint:** whether the model fits the target device without destabilizing the rest of the application.
+- **Operational consistency:** whether the measured behaviour is repeatable under clearly documented conditions.
+
+Improving one number while silently damaging another is not a successful optimization.
+
+## Why this matters for real systems
+
+In robotics, autonomous machines, inspection systems, and other edge-perception applications, a missed or delayed prediction can affect downstream decisions. The cost of a regression is therefore not always represented by a small change in average accuracy.
+
+The goal of model optimization should be evidence-based deployment: understand where quality changes, identify the actual runtime bottleneck, and make trade-offs against explicit system constraints.
+
+**The central challenge:** making an edge model smaller or faster is useful only when its behaviour remains measurable, explainable, and reliable in the conditions that matter.
