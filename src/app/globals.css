@@ -447,7 +447,7 @@
 .home-sections > * {
   margin-top: 0 !important;
   border-top: 1px solid var(--border);
-  padding-block: clamp(2.8rem, 6vw, 4.5rem);
+  padding-block: clamp(2rem, 4vw, 3rem);
 }
 
 .home-sections img {
@@ -459,7 +459,7 @@
 }
 
 .section-heading {
-  margin-bottom: 1.75rem;
+  margin-bottom: 1.25rem;
 }
 
 .section-heading-label {
