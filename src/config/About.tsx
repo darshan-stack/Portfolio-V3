@@ -19,5 +19,5 @@ export const mySkills = skills.map((skill) => (
 
 export const about = {
   name: 'Darshan Mistari',
-  description: "I'm an Electronics and Telecommunication engineering student focused on Robotics AI and Physical AI. I work across robot perception, autonomous navigation, simulation, computer vision and GPU-aware inference. My goal is to build reliable intelligent systems that connect software with the physical world.",
+  description: "I'm an Electronics and Telecommunication engineering student working at the intersection of Robotics, AI and Cloud/DevOps. I build intelligent systems across robot perception, autonomous navigation, simulation and GPU-aware inference, and focus on the infrastructure that makes them reliable—from containerized applications and CI/CD to cloud automation. My goal is to engineer scalable, production-ready systems that connect intelligent software with the physical world.",
 };
