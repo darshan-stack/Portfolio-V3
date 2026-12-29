@@ -77,6 +77,7 @@ export const projects: Project[] = [
   },
   {
     title: 'Serverless S3 Security Checker',
+    image: '/projects/serverless-s3-security-checker.svg',
     description:
       'Event-driven AWS security auditing that checks S3 configurations and reports findings through serverless notifications.',
     technologies: [
@@ -93,6 +94,7 @@ export const projects: Project[] = [
   },
   {
     title: 'Containerized CI/CD Pipeline',
+    image: '/projects/containerized-cicd-pipeline.svg',
     description:
       'Container delivery workflow with automated builds, Kubernetes deployment, vulnerability scanning, SBOM generation, observability, and rollback practices.',
     technologies: [
