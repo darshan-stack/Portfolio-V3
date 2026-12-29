@@ -101,25 +101,28 @@ export function ExperienceCard({ experience }: ExperienceCardProps) {
               )}
             </div>
             <p>{experience.position}</p>
+            <p className="text-xs text-neutral-500">{experience.startDate} – {experience.endDate}</p>
           </div>
         </div>
       </div>
 
       {/* Technologies */}
-      <div>
-        <h4 className="text-md mt-4 mb-2 font-semibold">Technologies</h4>
-        <div className="flex flex-wrap gap-2">
-          {experience.technologies.map((technology, techIndex: number) => (
-            <Skill
-              key={techIndex}
-              name={technology.name}
-              href={technology.href}
-            >
-              {technology.icon}
-            </Skill>
-          ))}
+      {experience.technologies.length > 0 && (
+        <div>
+          <h4 className="text-md mt-4 mb-2 font-semibold">Technologies</h4>
+          <div className="flex flex-wrap gap-2">
+            {experience.technologies.map((technology, techIndex: number) => (
+              <Skill
+                key={techIndex}
+                name={technology.name}
+                href={technology.href}
+              >
+                {technology.icon}
+              </Skill>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Description */}
       <div className="flex flex-col text-gray-700 dark:text-white">
