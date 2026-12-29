@@ -36,7 +36,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
       className="project-card group h-full w-full overflow-hidden rounded-sm border border-border bg-background p-0 shadow-none transition-colors hover:bg-foreground/[0.02]"
     >
       <CardHeader className="p-0">
-        <div className="project-card-image group relative aspect-[16/8] overflow-hidden border-b border-border">
+        <div className="project-card-image group relative aspect-[16/6] overflow-hidden border-b border-border">
           {project.image ? (
             <Image
               className="h-full w-full object-cover"
@@ -78,11 +78,11 @@ export function ProjectCard({ project }: ProjectCardProps) {
         </div>
       </CardHeader>
 
-      <CardContent className="px-4 py-4">
-        <div className="space-y-3">
-          <div className="flex items-center justify-between gap-4">
+      <CardContent className="px-3 py-3">
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
             <Link href={project.projectDetailsPageSlug}>
-              <h3 className="group-hover:text-foreground text-lg leading-tight font-semibold hover:cursor-pointer hover:underline hover:underline-offset-4">
+              <h3 className="group-hover:text-foreground text-base leading-tight font-semibold hover:cursor-pointer hover:underline hover:underline-offset-4">
                 {project.title}
               </h3>
             </Link>
@@ -126,24 +126,24 @@ export function ProjectCard({ project }: ProjectCardProps) {
             </div>
           </div>
 
-          <p className="text-foreground/65 line-clamp-2">
+          <p className="text-foreground/65 line-clamp-2 text-sm">
             {project.description}
           </p>
 
           <div>
-            <h4 className="text-foreground/55 mb-2 text-xs font-medium uppercase tracking-[0.12em]">
+            <h4 className="text-foreground/55 mb-1 text-[10px] font-medium uppercase tracking-[0.12em]">
               Technologies
             </h4>
-            <div className="project-technologies flex flex-wrap gap-1.5">
+            <div className="project-technologies flex flex-wrap gap-1">
               {project.technologies.map((technology, index) => (
                 <Tooltip key={index}>
                   <TooltipTrigger>
                     {technology.icon ? (
-                      <div className="size-5 transition-transform duration-200 hover:scale-110 hover:cursor-pointer">
+                      <div className="size-4 transition-transform duration-200 hover:scale-110 hover:cursor-pointer">
                         {technology.icon}
                       </div>
                     ) : (
-                      <span className="inline-flex items-center rounded-sm border border-border px-2 py-1 text-xs text-foreground/70">
+                      <span className="inline-flex items-center rounded-sm border border-border px-1.5 py-0.5 text-[10px] text-foreground/70">
                         {technology.name}
                       </span>
                     )}
@@ -159,9 +159,9 @@ export function ProjectCard({ project }: ProjectCardProps) {
       </CardContent>
 
       {project.details && (
-        <CardFooter className="flex justify-between p-6 pt-0">
+        <CardFooter className="flex justify-between px-3 pb-3 pt-0">
           {project.isWorking !== undefined ? (
-            <div className="flex items-center gap-2 rounded-sm border border-border px-2 py-1 text-xs text-foreground/65">
+            <div className="flex items-center gap-2 rounded-sm border border-border px-1.5 py-0.5 text-[10px] text-foreground/65">
               <span className="size-1.5 rounded-full bg-foreground/60" />
               {project.isWorking ? 'Operational' : 'In progress'}
             </div>
@@ -170,7 +170,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
           )}
           <Link
             href={project.projectDetailsPageSlug}
-            className="text-foreground/65 hover:text-foreground flex items-center gap-2 text-sm underline-offset-4 transition-colors hover:underline"
+            className="text-foreground/65 hover:text-foreground flex items-center gap-1 text-xs underline-offset-4 transition-colors hover:underline"
           >
             View Details <ArrowRight className="size-4" />
           </Link>
