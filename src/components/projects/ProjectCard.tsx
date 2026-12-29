@@ -36,7 +36,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
       className="project-card group h-full w-full overflow-hidden rounded-sm border border-border bg-background p-0 shadow-none transition-colors hover:bg-foreground/[0.02]"
     >
       <CardHeader className="p-0">
-        <div className="project-card-image group relative aspect-video overflow-hidden border-b border-border">
+        <div className="project-card-image group relative aspect-[16/8] overflow-hidden border-b border-border">
           {project.image ? (
             <Image
               className="h-full w-full object-cover"
@@ -46,7 +46,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
               height={1080}
             />
           ) : (
-            <div className="flex h-full items-end bg-muted/30 p-6">
+            <div className="flex h-full items-end bg-muted/30 p-4">
               <span className="text-sm font-medium uppercase tracking-[0.16em] text-muted-foreground">
                 {project.technologies[0]?.name ?? 'Project'}
               </span>
@@ -78,11 +78,11 @@ export function ProjectCard({ project }: ProjectCardProps) {
         </div>
       </CardHeader>
 
-      <CardContent className="px-6">
-        <div className="space-y-4">
+      <CardContent className="px-4 py-4">
+        <div className="space-y-3">
           <div className="flex items-center justify-between gap-4">
             <Link href={project.projectDetailsPageSlug}>
-              <h3 className="group-hover:text-foreground text-xl leading-tight font-semibold hover:cursor-pointer hover:underline hover:underline-offset-4">
+              <h3 className="group-hover:text-foreground text-lg leading-tight font-semibold hover:cursor-pointer hover:underline hover:underline-offset-4">
                 {project.title}
               </h3>
             </Link>
@@ -126,7 +126,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
             </div>
           </div>
 
-          <p className="text-foreground/65 line-clamp-3">
+          <p className="text-foreground/65 line-clamp-2">
             {project.description}
           </p>
 
@@ -134,12 +134,12 @@ export function ProjectCard({ project }: ProjectCardProps) {
             <h4 className="text-foreground/55 mb-2 text-xs font-medium uppercase tracking-[0.12em]">
               Technologies
             </h4>
-            <div className="project-technologies flex flex-wrap gap-2">
+            <div className="project-technologies flex flex-wrap gap-1.5">
               {project.technologies.map((technology, index) => (
                 <Tooltip key={index}>
                   <TooltipTrigger>
                     {technology.icon ? (
-                      <div className="size-6 transition-transform duration-200 hover:scale-110 hover:cursor-pointer">
+                      <div className="size-5 transition-transform duration-200 hover:scale-110 hover:cursor-pointer">
                         {technology.icon}
                       </div>
                     ) : (
