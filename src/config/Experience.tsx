@@ -23,4 +23,21 @@ export interface Experience {
   isBlur?: boolean;
 }
 
-export const experiences: Experience[] = [];
+export const experiences: Experience[] = [
+  {
+    company: 'Imperium Technologies',
+    position: 'Software Engineer',
+    location: '—',
+    image: '/assets/logo.png',
+    description: [
+      'Built a community and alumni portal for colleges using Python and Flask, including authentication and role-based access.',
+      'Implemented user profiles, events, job posts and chat features.',
+      'Designed and integrated the database, and handled application deployment and CI/CD.',
+    ],
+    startDate: 'Jan 2024',
+    endDate: 'Jun 2026',
+    website: '',
+    technologies: [],
+    isCurrent: false,
+  },
+];
