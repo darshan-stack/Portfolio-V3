@@ -76,6 +76,38 @@ export const projects: Project[] = [
     isWorking: true,
   },
   {
+    title: 'Serverless S3 Security Checker',
+    description:
+      'Event-driven AWS security auditing that checks S3 configurations and reports findings through serverless notifications.',
+    technologies: [
+      { name: 'AWS Lambda' },
+      { name: 'Amazon S3' },
+      { name: 'EventBridge' },
+      { name: 'SNS' },
+      { name: 'Terraform' },
+    ],
+    github: 'https://github.com/darshan-stack/Serverless-S3-Security-Checker-',
+    details: true,
+    projectDetailsPageSlug: '/projects/serverless-s3-security-checker',
+    isWorking: true,
+  },
+  {
+    title: 'Containerized CI/CD Pipeline',
+    description:
+      'Container delivery workflow with automated builds, Kubernetes deployment, vulnerability scanning, SBOM generation, observability, and rollback practices.',
+    technologies: [
+      { name: 'Docker' },
+      { name: 'GitHub Actions' },
+      { name: 'Kubernetes' },
+      { name: 'Trivy' },
+      { name: 'SBOM' },
+    ],
+    github: 'https://github.com/darshan-stack/CI-CD-Pipeline-for-a-Containerized-App',
+    details: true,
+    projectDetailsPageSlug: '/projects/containerized-cicd-pipeline',
+    isWorking: true,
+  },
+  {
     title: 'LLM Concepts - Concurrent Request Handling',
     description:
       'A focused Jupyter notebook demonstrating concurrent request handling in a simulated LLM gateway with Python threads.',
