@@ -24,10 +24,6 @@ export const navbarConfig = {
       href: '/projects',
     },
     {
-      label: 'Physical AI Lab',
-      href: '/physical-ai-lab',
-    },
-    {
       label: 'Studio',
       href: '/physical-ai-studio',
     },
