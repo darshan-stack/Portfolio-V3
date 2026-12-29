@@ -1,0 +1,35 @@
+---
+title: 'Serverless S3 Security Checker'
+description: 'An event-driven AWS security auditing tool that checks S3 configurations and sends actionable findings through serverless notifications.'
+technologies: ['AWS Lambda', 'Amazon S3', 'Amazon EventBridge', 'Amazon SNS', 'Terraform']
+github: 'https://github.com/darshan-stack/Serverless-S3-Security-Checker-'
+timeline: '2026'
+role: 'Cloud / DevOps Engineering'
+featured: true
+status: 'in-progress'
+challenges:
+  - Detecting risky S3 configuration changes without relying on continuous manual review
+  - Keeping security checks event-driven and notifications actionable
+learnings:
+  - Event-driven serverless components can automate recurring cloud security checks
+  - Infrastructure as code makes cloud security infrastructure easier to reproduce and review
+isPublished: true
+---
+
+## Overview
+
+The Serverless S3 Security Checker automates security reviews of Amazon S3 buckets. It uses AWS event-driven services to initiate checks and communicate findings, reducing the need for manual inspection.
+
+## Architecture
+
+- **Amazon S3** provides the bucket events and configuration surface being audited.
+- **Amazon EventBridge** routes relevant events into the workflow.
+- **AWS Lambda** runs the security-checking logic.
+- **Amazon SNS** distributes notifications about detected findings.
+- **Terraform** defines the infrastructure as code.
+
+## Engineering focus
+
+The project focuses on repeatable infrastructure, event-driven execution, and clear security feedback. The repository contains the implementation and setup instructions.
+
+[View the source code](https://github.com/darshan-stack/Serverless-S3-Security-Checker-).
