@@ -22,16 +22,6 @@ interface ResearchProject {
 
 const projects: ResearchProject[] = [
   {
-    title: 'Adaptive Sign-to-Speech Smart Glove',
-    description:
-      'A gesture-to-speech project exploring five flex sensors, IMU sensor fusion, user calibration, temporal validation, personalized gestures and multilingual speech. Camera-assisted recognition is a later phase.',
-    status: 'Development / academic project',
-    tags: ['Flex + IMU Sensors', 'Gesture Recognition', 'Personalization', 'Accessibility'],
-    github: 'https://github.com/darshan-stack/hand-glove',
-    architectureImage: '/projects/smart-glove-architecture.svg',
-    architectureAlt: 'Planned sensor-based smart glove architecture from flex sensors and IMU to multilingual speech',
-  },
-  {
     title: 'FFEM - Adaptive 2.5D LiDAR Mapping',
     description:
       'A research prototype for adaptive 2.5D mapping, dynamic-environment perception and risk-aware planning. The repository includes deterministic replay, a ROS 2/CARLA integration path, a local dashboard and evaluation scripts; formal held-out metrics remain pending.',
