@@ -1,0 +1,38 @@
+---
+title: 'Containerized CI/CD Pipeline'
+description: 'A container delivery workflow covering automated builds, deployment, security scanning, SBOM generation, observability, and rollback.'
+technologies: ['Docker', 'GitHub Actions', 'Kubernetes', 'Trivy', 'SBOM', 'Observability']
+github: 'https://github.com/darshan-stack/CI-CD-Pipeline-for-a-Containerized-App'
+timeline: '2026'
+role: 'DevOps Engineering'
+featured: true
+status: 'in-progress'
+challenges:
+  - Making container builds and deployments repeatable across environments
+  - Bringing security checks and software supply-chain visibility into the delivery workflow
+  - Planning for service health checks and recovery when a deployment fails
+learnings:
+  - CI/CD pipelines should validate artifacts before promoting them
+  - Image scanning and SBOM generation improve visibility into container supply-chain risk
+  - Rollback and observability are essential parts of deployment design
+isPublished: true
+---
+
+## Overview
+
+This project demonstrates a containerized application delivery workflow, from automated build and validation through deployment and operational checks.
+
+## Pipeline focus
+
+- **Docker** packages the application into reproducible containers.
+- **GitHub Actions** automates the CI/CD workflow.
+- **Kubernetes** provides the deployment target.
+- **Vulnerability scanning** checks container images before release.
+- **SBOM generation** improves visibility into software components.
+- **Observability and rollback practices** support safer operations and recovery.
+
+## Engineering focus
+
+The goal is to treat deployment as an engineered lifecycle rather than a one-time command: build, validate, secure, deploy, observe, and recover.
+
+[View the source code](https://github.com/darshan-stack/CI-CD-Pipeline-for-a-Containerized-App).
