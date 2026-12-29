@@ -21,7 +21,7 @@ export const skillComponents = {
 
 export const heroConfig = {
   name: 'Darshan',
-  title: 'Edge AI & Robotics Engineer | Computer Vision | ONNX Runtime | Model Optimization | ROS 2 | ML Infrastructure',
+  title: 'AI | Cloud | DevOps | Robotics Engineer',
   avatar: '/assets/profile.png',
   skills: [
     { name: 'ROS 2', href: 'https://ros.org/', component: 'ROS' },
@@ -32,7 +32,7 @@ export const heroConfig = {
   ],
   description: {
     template:
-      'Building intelligent systems at the intersection of robotics, computer vision, and efficient AI deployment. I work on model optimization, edge inference, and autonomous systems that connect AI with the physical world.',
+      'Building intelligent systems across AI, cloud infrastructure, DevOps, and robotics. I work on model optimization, reliable deployment, automation, and autonomous systems that connect software with the physical world.',
   },
   buttons: [
     { variant: 'outline', text: 'Resume / CV', href: '/resume', icon: 'CV' },
