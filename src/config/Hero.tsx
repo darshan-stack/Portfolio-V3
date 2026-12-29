@@ -21,7 +21,7 @@ export const skillComponents = {
 
 export const heroConfig = {
   name: 'Darshan',
-  title: 'AI | Cloud | DevOps | Robotics Engineer',
+  title: 'AI & Robotics Engineer | Cloud & DevOps | ML Systems',
   avatar: '/assets/profile.png',
   skills: [
     { name: 'ROS 2', href: 'https://ros.org/', component: 'ROS' },
