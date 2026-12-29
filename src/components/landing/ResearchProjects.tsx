@@ -37,45 +37,45 @@ const projects: ResearchProject[] = [
 
 export default function ResearchProjects() {
   return (
-    <Container className="mt-20">
+    <Container className="mt-12">
       <SectionHeading subHeading="Research & Experiments" heading="Applied Robotics Research" />
-      <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
         {projects.map((project) => (
           <article key={project.title} className="overflow-hidden rounded-lg border border-border transition-colors hover:bg-foreground/5">
-            <div className="space-y-4 p-6">
+            <div className="space-y-2 p-4">
               <div>
-                <h3 className="mb-2 text-base font-bold">{project.title}</h3>
-                <p className="text-xs font-semibold uppercase tracking-wider text-foreground/50">{project.status}</p>
+                <h3 className="mb-1 text-sm font-bold">{project.title}</h3>
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-foreground/50">{project.status}</p>
               </div>
-              <p className="text-sm leading-relaxed text-foreground/70">{project.description}</p>
-              <div className="flex flex-wrap gap-2">
+              <p className="line-clamp-2 text-xs leading-relaxed text-foreground/70">{project.description}</p>
+              <div className="flex flex-wrap gap-1.5">
                 {project.tags.map((tag) => (
-                  <span key={tag} className="rounded border border-border px-2 py-1 text-xs">{tag}</span>
+                  <span key={tag} className="rounded border border-border px-1.5 py-0.5 text-[10px]">{tag}</span>
                 ))}
               </div>
-              <div className="flex flex-wrap gap-2">
-                <a href={project.github} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded border border-border px-3 py-2 text-xs transition-colors hover:bg-foreground/5">
-                  <Github className="h-3.5 w-3.5" /> Repository <ExternalLink className="h-3 w-3" />
+              <div className="flex flex-wrap gap-1.5">
+                <a href={project.github} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded border border-border px-2 py-1 text-[10px] transition-colors hover:bg-foreground/5">
+                  <Github className="h-3 w-3" /> Repository <ExternalLink className="h-2.5 w-2.5" />
                 </a>
                 {project.caseStudy && (
-                  <Link href={project.caseStudy} className="inline-flex items-center gap-2 rounded border border-border px-3 py-2 text-xs transition-colors hover:bg-foreground/5">
-                    <BookOpen className="h-3.5 w-3.5" /> Case study
+                  <Link href={project.caseStudy} className="inline-flex items-center gap-1.5 rounded border border-border px-2 py-1 text-[10px] transition-colors hover:bg-foreground/5">
+                    <BookOpen className="h-3 w-3" /> Case study
                   </Link>
                 )}
                 {project.guide && (
-                  <a href={project.guide} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded border border-border px-3 py-2 text-xs transition-colors hover:bg-foreground/5">
-                    <ExternalLink className="h-3.5 w-3.5" /> Demo & benchmark guide
+                  <a href={project.guide} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded border border-border px-2 py-1 text-[10px] transition-colors hover:bg-foreground/5">
+                    <ExternalLink className="h-3 w-3" /> Demo guide
                   </a>
                 )}
               </div>
             </div>
-            <div className="border-t border-border bg-black p-3">
+            <div className="border-t border-border bg-black p-2">
               <Image
                 src={project.architectureImage}
                 alt={project.architectureAlt}
                 width={1200}
                 height={520}
-                className="h-auto w-full rounded"
+                className="h-28 w-full rounded object-contain"
               />
             </div>
           </article>
